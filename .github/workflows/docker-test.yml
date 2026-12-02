@@ -87,5 +87,5 @@ jobs:
         env:
           API_IMAGE: ghcr.io/n1ssla/astrologymetches/api:latest
         run: |
-          docker compose --env-file H:/Deploy/astrometch/.env pull api
-          docker compose --env-file H:/Deploy/astrometch/.env up -d --remove-orphans
+          docker compose --env-file C:/Users/PC/Desktop/AstrologyMetches/.env pull api
+          docker compose --env-file C:/Users/PC/Desktop/AstrologyMetches/.env up -d --remove-orphans
