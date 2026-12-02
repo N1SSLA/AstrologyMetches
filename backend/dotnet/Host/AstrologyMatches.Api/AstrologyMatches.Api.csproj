@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>2d5d8c7e-5af3-4f60-8ee6-f0b0da4fed54</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\AstrologyMatches.Shared\AstrologyMatches.Shared.csproj" />
+    <ProjectReference Include="..\..\Modules\Users\AstrologyMatches.Users.Infrastructure\AstrologyMatches.Users.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Profiles\AstrologyMatches.Profiles.Infrastructure\AstrologyMatches.Profiles.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+  </ItemGroup>
+
+</Project>
