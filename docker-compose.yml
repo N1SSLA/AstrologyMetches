@@ -37,7 +37,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: DockerConf/backend.Dockerfile
+      dockerfile: DockerConf/Dockerfile
     image: ${API_IMAGE:-astrology-api:latest}
     container_name: astro-api
     restart: unless-stopped
