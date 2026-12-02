@@ -17,6 +17,20 @@ services:
     networks:
       - astro-net
 
+  frontend:
+  image: nginx:alpine
+  container_name: astro-frontend
+  restart: unless-stopped
+  volumes:
+    - ./DockerConf/frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    - ./frontend/index.html:/usr/share/nginx/html/index.html:ro
+    - ./frontend/feed.html:/usr/share/nginx/html/feed.html:ro
+    - ./frontend/profile.html:/usr/share/nginx/html/profile.html:ro
+    - ./frontend/matches.html:/usr/share/nginx/html/matches.html:ro
+  networks:
+    - astro-net
+
+
   minio:
     image: pgsty/minio:latest
     container_name: astro-minio
