@@ -2,7 +2,7 @@ FROM ://microsoft.com AS build
 WORKDIR /src
 
 # добавить .dockerignore в корень
-COPY H:/Deploy/astrometch
+COPY . .
 
 RUN dotnet restore backend/dotnet/Host/AstrologyMatches.Api/AstrologyMatches.Api.csproj
 RUN dotnet publish backend/dotnet/Host/AstrologyMatches.Api/AstrologyMatches.Api.csproj \
