@@ -18,7 +18,7 @@ services:
       - astro-net
 
   minio:
-    image: cgr.dev/chainguard/minio:latest
+    image: pgsty/minio:latest
     container_name: astro-minio
     user: root
     restart: unless-stopped
