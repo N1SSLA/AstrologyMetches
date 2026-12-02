@@ -1,7 +1,9 @@
-FROM ://microsoft.com AS build
+ARG REG=mcr.microsoft
+ARG TLD=com
+
+FROM ${REG}.${TLD}/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-# добавить .dockerignore в корень
 COPY . .
 
 RUN dotnet restore backend/dotnet/Host/AstrologyMatches.Api/AstrologyMatches.Api.csproj
@@ -10,8 +12,7 @@ RUN dotnet publish backend/dotnet/Host/AstrologyMatches.Api/AstrologyMatches.Api
     -o /app/publish \
     --no-restore
 
-
-FROM ://microsoft.com AS final
+FROM ${REG}.${TLD}/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
