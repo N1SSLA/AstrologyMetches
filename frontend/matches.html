@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мэтчи и чаты — АстроМэтч</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0d0b1a; color: #f3f0ff; }
+    header { padding: 20px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #251f47; }
+    nav a { color: #c4b5fd; text-decoration: none; margin-left: 20px; font-weight: 500; }
+    nav a:hover { color: #fff; }
+    .wrap { max-width: 480px; margin: 60px auto; padding: 28px; background: #16122e; border: 1px solid #2e265c; border-radius: 20px; }
+    .chat-item { display: flex; align-items: center; justify-content: space-between; padding: 14px; background: #1e193b; border-radius: 14px; margin-top: 12px; border: 1px solid #2e265c; }
+    .chat-info { display: flex; align-items: center; gap: 12px; }
+    .ava { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #ec4899, #8b5cf6); display: flex; align-items: center; justify-content: center; font-weight: 700; }
+    .badge { background: #261f4d; color: #c084fc; padding: 4px 10px; border-radius: 8px; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>✦ АстроМэтч</strong>
+    <nav>
+      <a href="/">Главная</a>
+      <a href="/лента">Лента</a>
+      <a href="/мэтчи">Мэтчи</a>
+      <a href="/Профиль">Профиль</a>
+    </nav>
+  </header>
+  <div class="wrap">
+    <h2 style="margin-top:0;">Мэтчи и чаты (заглушка)</h2>
+    <p style="color:#a5b4fc; margin-bottom:20px;">Здесь будут отображаться взаимные симпатии и диалоги с совпавшими людьми.</p>
+    <div class="chat-item">
+      <div class="chat-info">
+        <div class="ava">А</div>
+        <div>
+          <div style="font-weight:600;">Алина, 24</div>
+          <div style="font-size:0.85rem; color:#94a3b8;">Привет! У нас Луна в одном знаке ✨</div>
+        </div>
+      </div>
+      <span class="badge">96% ♎</span>
+    </div>
+    <div class="chat-item">
+      <div class="chat-info">
+        <div class="ava" style="background:linear-gradient(135deg,#3b82f6,#06b6d4);">Д</div>
+        <div>
+          <div style="font-weight:600;">Дмитрий, 27</div>
+          <div style="font-size:0.85rem; color:#94a3b8;">Взаимный мэтч • Начните диалог</div>
+        </div>
+      </div>
+      <span class="badge">89% ♏</span>
+    </div>
+  </div>
+</body>
+</html>
