@@ -2,15 +2,20 @@ name: Build, Test & Deploy
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "**" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "develop" ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   REGISTRY: ghcr.io
 
 jobs:
   build-and-test:
+    name: Build & Test (.NET 10)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -30,8 +35,30 @@ jobs:
       - name: Test
         run: dotnet test backend/dotnet --configuration Release --no-build --verbosity normal
 
-  docker-push:
+  docker-check:
+    name: Verify Docker & Nginx
     needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Docker image build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: DockerConf/Dockerfile
+          push: false
+
+      - name: Check Nginx config
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}/DockerConf/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
+            nginx:alpine nginx -t
+
+  docker-push:
+    name: Build & Push Image
+    needs: [build-and-test, docker-check]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -68,6 +95,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
 
   deploy:
+    name: Deploy to Server
     needs: docker-push
     runs-on: self-hosted
     permissions:
@@ -87,5 +115,5 @@ jobs:
         env:
           API_IMAGE: ghcr.io/n1ssla/astrologymetches/api:latest
         run: |
-          docker compose --env-file C:/Users/PC/Desktop/AstrologyMetches/.env pull api
+          docker compose --env-file C:/Users/PC/Desktop/AstrologyMetches/.env pull api frontend
           docker compose --env-file C:/Users/PC/Desktop/AstrologyMetches/.env up -d --remove-orphans
