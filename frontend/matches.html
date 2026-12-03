@@ -3,51 +3,65 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Мэтчи и чаты — АстроМэтч</title>
+  <title>Мэтчи — AstroMetch</title>
   <style>
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0d0b1a; color: #f3f0ff; }
-    header { padding: 20px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #251f47; }
-    nav a { color: #c4b5fd; text-decoration: none; margin-left: 20px; font-weight: 500; }
-    nav a:hover { color: #fff; }
-    .wrap { max-width: 480px; margin: 60px auto; padding: 28px; background: #16122e; border: 1px solid #2e265c; border-radius: 20px; }
-    .chat-item { display: flex; align-items: center; justify-content: space-between; padding: 14px; background: #1e193b; border-radius: 14px; margin-top: 12px; border: 1px solid #2e265c; }
-    .chat-info { display: flex; align-items: center; gap: 12px; }
-    .ava { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #ec4899, #8b5cf6); display: flex; align-items: center; justify-content: center; font-weight: 700; }
-    .badge { background: #261f4d; color: #c084fc; padding: 4px 10px; border-radius: 8px; font-size: 0.8rem; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #222A3C; color: #F8FAFC; min-height: 100vh; }
+    header { background: #2E374C; padding: 16px 40px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .left { display: flex; align-items: center; gap: 36px; flex-wrap: wrap; }
+    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF; font-size: 24px; font-weight: 700; }
+    .logo span { color: #F472B6; font-size: 26px; }
+    nav { display: flex; gap: 24px; }
+    nav a { color: #A5B4FC; text-decoration: none; font-size: 15px; padding-bottom: 6px; border-bottom: 2px solid transparent; }
+    nav a:hover, nav a.active { color: #FFFFFF; border-bottom-color: #8B5CF6; }
+    .right { display: flex; align-items: center; gap: 10px; }
+    .search { background: #222A3C; border: none; border-radius: 10px; padding: 8px 14px; color: #F8FAFC; font-size: 13px; width: 140px; outline: none; }
+    .search::placeholder { color: #6B7AA8; }
+    .btn-login { background: #222A3C; color: #F8FAFC; border-radius: 10px; padding: 8px 16px; font-size: 13px; font-weight: 700; text-decoration: none; }
+    .card { max-width: 480px; margin: 60px auto; background: #2E374C; border-radius: 20px; padding: 28px; }
+    .chat { display: flex; align-items: center; justify-content: space-between; background: #222A3C; padding: 14px 16px; border-radius: 14px; margin-top: 12px; }
+    .chat-left { display: flex; align-items: center; gap: 12px; }
+    .ava { width: 42px; height: 42px; border-radius: 50%; background: #2E374C; color: #F472B6; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+    .score { background: #2E374C; color: #A5B4FC; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; }
   </style>
 </head>
 <body>
   <header>
-    <strong>✦ АстроМэтч</strong>
-    <nav>
-      <a href="/">Главная</a>
-      <a href="/лента">Лента</a>
-      <a href="/мэтчи">Мэтчи</a>
-      <a href="/Профиль">Профиль</a>
-    </nav>
+    <div class="left">
+      <a href="/" class="logo"><span>✦</span> AstroMetch</a>
+      <nav>
+        <a href="/лента">Лента</a>
+        <a href="/мэтчи" class="active">Мэтчи</a>
+        <a href="/Профиль">Натальная карта</a>
+      </nav>
+    </div>
+    <div class="right">
+      <input class="search" type="text" placeholder="Поиск">
+      <a href="/Профиль" class="btn-login">Войти</a>
+    </div>
   </header>
-  <div class="wrap">
-    <h2 style="margin-top:0;">Мэтчи и чаты (заглушка)</h2>
-    <p style="color:#a5b4fc; margin-bottom:20px;">Здесь будут отображаться взаимные симпатии и диалоги с совпавшими людьми.</p>
-    <div class="chat-item">
-      <div class="chat-info">
+  <div class="card">
+    <h2 style="margin:0 0 8px; color:#FFFFFF;">Мэтчи и чаты</h2>
+    <p style="color:#A5B4FC; margin:0 0 18px; font-size:14px;">Взаимные симпатии и диалоги с совпавшими людьми.</p>
+    <div class="chat">
+      <div class="chat-left">
         <div class="ava">А</div>
         <div>
-          <div style="font-weight:600;">Алина, 24</div>
-          <div style="font-size:0.85rem; color:#94a3b8;">Привет! У нас Луна в одном знаке ✨</div>
+          <div style="font-weight:700; color:#FFFFFF;">Алина, 24</div>
+          <div style="font-size:13px; color:#6B7AA8;">Привет! У нас Луна в одном знаке ✦</div>
         </div>
       </div>
-      <span class="badge">96% ♎</span>
+      <span class="score">96% ♎</span>
     </div>
-    <div class="chat-item">
-      <div class="chat-info">
-        <div class="ava" style="background:linear-gradient(135deg,#3b82f6,#06b6d4);">Д</div>
+    <div class="chat">
+      <div class="chat-left">
+        <div class="ava">Д</div>
         <div>
-          <div style="font-weight:600;">Дмитрий, 27</div>
-          <div style="font-size:0.85rem; color:#94a3b8;">Взаимный мэтч • Начните диалог</div>
+          <div style="font-weight:700; color:#FFFFFF;">Дмитрий, 27</div>
+          <div style="font-size:13px; color:#6B7AA8;">Взаимный мэтч • Начните диалог</div>
         </div>
       </div>
-      <span class="badge">89% ♏</span>
+      <span class="score">89% ♏</span>
     </div>
   </div>
 </body>
