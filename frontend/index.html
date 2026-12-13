@@ -3,50 +3,178 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AstroMetch — Знакомства по натальной карте</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #222A3C; color: #F8FAFC; display: flex; flex-direction: column; min-height: 100vh; }
-    header { background: #2E374C; padding: 16px 40px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
-    .left { display: flex; align-items: center; gap: 36px; flex-wrap: wrap; }
-    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF; font-size: 24px; font-weight: 700; }
-    .logo span { color: #F472B6; font-size: 26px; }
-    nav { display: flex; gap: 24px; }
-    nav a { color: #A5B4FC; text-decoration: none; font-size: 15px; padding-bottom: 6px; border-bottom: 2px solid transparent; transition: 0.2s; }
-    nav a:hover, nav a.active { color: #FFFFFF; border-bottom-color: #8B5CF6; }
-    .right { display: flex; align-items: center; gap: 10px; }
-    .search { background: #222A3C; border: none; border-radius: 10px; padding: 8px 14px; color: #F8FAFC; font-size: 13px; width: 140px; outline: none; }
-    .search::placeholder { color: #6B7AA8; }
-    .btn-login { background: #222A3C; color: #F8FAFC; border: none; border-radius: 10px; padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; }
-    main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 60px 20px; }
-    .pill { background: #2E374C; color: #A5B4FC; padding: 6px 16px; border-radius: 999px; font-size: 13px; margin-bottom: 18px; }
-    h1 { font-size: 2.5rem; margin: 0 0 14px; color: #FFFFFF; max-width: 640px; }
-    p { max-width: 500px; color: #A5B4FC; line-height: 1.6; margin: 0 0 30px; font-size: 15px; }
-    .btn-primary { background: #8B5CF6; color: #FFFFFF; padding: 14px 30px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 15px; }
-    .band { background: #2E374C; padding: 36px 20px; text-align: center; color: #A5B4FC; font-size: 14px; }
-  </style>
+  <title>AstroMatch — знакомства по натальной карте</title>
+  <meta name="description" content="AstroMatch — сервис знакомств с расчётом астрологической совместимости: натальная карта, умные мэтчи и безопасные чаты.">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header>
-    <div class="left">
-      <a href="/" class="logo"><span>✦</span> AstroMetch</a>
-      <nav>
-        <a href="/лента">Лента</a>
-        <a href="/мэтчи">Мэтчи</a>
-        <a href="/Профиль">Натальная карта</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html"><span class="logo-star">✦</span>AstroMatch</a>
+
+      <button class="burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mainNav">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <nav class="main-nav" id="mainNav">
+        <a href="index.html" class="active">Главная</a>
+        <a href="feed.html">Лента</a>
+        <a href="matches.html">Мэтчи</a>
+        <a href="profile.html">Натальная карта</a>
+        <div class="nav-mobile-extra">
+          <label class="search">
+            <input type="search" placeholder="Поиск" aria-label="Поиск">
+          </label>
+          <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+        </div>
       </nav>
-    </div>
-    <div class="right">
-      <input class="search" type="text" placeholder="Поиск">
-      <a href="/Профиль" class="btn-login">Войти</a>
+
+      <div class="header-actions">
+        <label class="search">
+          <input type="search" placeholder="Поиск" aria-label="Поиск">
+        </label>
+        <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+      </div>
     </div>
   </header>
+
   <main>
-    <div class="pill">Это потом</div>
-    <h1>Совместимость, написанная звёздами</h1>
-    <p>Находите людей с идеальной синастрией.</p>
-    <a href="/лента" class="btn-primary">Перейти в ленту -></a>
+    <section class="landing-hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1>Знакомства,<br>где совпадают<br>звёзды</h1>
+          <p class="hero-lead">
+            Создай профиль, узнай свою натальную карту и найди того,
+            с кем совпадает не только вайб.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#register">Создать профиль</a>
+            <a class="btn btn-dark" href="#features">Как это работает</a>
+          </div>
+          <div class="hero-stats">
+            <div class="stat"><strong>120K+</strong><span>пользователей</span></div>
+            <div class="stat"><strong>92%</strong><span>точность совместимости</span></div>
+            <div class="stat"><strong>4.9</strong><span>рейтинг приложения</span></div>
+          </div>
+        </div>
+
+        <aside class="signup-card" id="register">
+          <h2>Создать профиль</h2>
+          <p class="signup-note">Бесплатно. Безопасно. По звёздам.</p>
+
+          <form data-stub="Заглушка: регистрация подключится к api/users/register">
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" placeholder="you@example.com" required>
+            </div>
+            <div class="field">
+              <label for="password">Пароль</label>
+              <input id="password" name="password" type="password" placeholder="••••••••" minlength="8" required>
+            </div>
+            <div class="field">
+              <label for="birthDate">Дата рождения</label>
+              <div class="field-row">
+                <input id="birthDate" name="birthDate" type="date" required>
+                <input name="birthTime" type="time" aria-label="Время рождения">
+              </div>
+            </div>
+            <label class="check">
+              <input type="checkbox" required>
+              <span>Мне есть 18 лет</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" required>
+              <span>Согласен с правилами сервиса</span>
+            </label>
+            <button class="btn btn-primary" type="submit">Создать аккаунт</button>
+            <p class="signup-footer">
+              Уже есть аккаунт?
+              <a href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+            </p>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="container">
+        <h2>AstroMatch — новый сервис знакомств</h2>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon feature-icon--violet">✦</div>
+            <h3>Натальная карта</h3>
+            <p>Рассчитаем карту по дате, времени и месту рождения — и покажем ваши сильные стороны.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon feature-icon--pink">♥</div>
+            <h3>Умные мэтчи</h3>
+            <p>Алгоритм учитывает интересы, цели и астрологию, а не только фото в профиле.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon feature-icon--cyan">✓</div>
+            <h3>Безопасность</h3>
+            <p>Модерация анкет, жалобы и блокировки — ваша приватность остаётся под контролем.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="container cta-grid">
+        <div>
+          <h2>Найдите вторую<br>половину уже сейчас</h2>
+          <p class="cta-text">Зарегистрируйтесь на сайте или скачайте приложение AstroMatch.</p>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href="#register">Зарегистрироваться</a>
+            <div class="store-badges">
+              <a class="store-badge" href="#" data-stub="Заглушка: ссылка на App Store">
+                <span class="store-icon"></span>
+                <span><small>Download on the</small><strong>App Store</strong></span>
+              </a>
+              <a class="store-badge" href="#" data-stub="Заглушка: ссылка на Google Play">
+                <span class="store-icon">▶</span>
+                <span><small>GET IT ON</small><strong>Google Play</strong></span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="phone">
+          <div class="phone-screen">
+            <img src="assets/photos/night-city.png" alt="Алиса на ночной улице">
+            <div class="phone-status"><span>9:41</span><span>100%</span></div>
+            <div class="phone-head"><span class="logo-star">✦</span> AstroMatch</div>
+            <div class="phone-overlay">
+              <strong>Алиса, 27, Лев</strong>
+              <span>92% совместимость</span>
+            </div>
+            <div class="phone-actions">
+              <span class="phone-btn">×</span>
+              <span class="phone-btn phone-btn--yes">♥</span>
+            </div>
+            <div class="phone-tabs">
+              <span>✦</span><span>♥</span><span>✉</span><span>◉</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
-  <div class="band">AstroMetch • Знакомства по натальной карте</div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026</span>
+      <a class="footer-brand" href="index.html">AstroMatch</a>
+      <nav class="footer-links">
+        <a href="#" data-stub="Заглушка: страница политики конфиденциальности">Политика конфиденциальности</a>
+        <a href="#" data-stub="Заглушка: страница службы поддержки">Служба поддержки</a>
+        <a href="#" data-stub="Заглушка: страница мобильной версии">Мобильная версия</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="js/main.js" defer></script>
 </body>
 </html>

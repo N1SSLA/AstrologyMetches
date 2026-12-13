@@ -3,48 +3,195 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Профиль и Натальная карта — AstroMetch</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #222A3C; color: #F8FAFC; min-height: 100vh; }
-    header { background: #2E374C; padding: 16px 40px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
-    .left { display: flex; align-items: center; gap: 36px; flex-wrap: wrap; }
-    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF; font-size: 24px; font-weight: 700; }
-    .logo span { color: #F472B6; font-size: 26px; }
-    nav { display: flex; gap: 24px; }
-    nav a { color: #A5B4FC; text-decoration: none; font-size: 15px; padding-bottom: 6px; border-bottom: 2px solid transparent; }
-    nav a:hover, nav a.active { color: #FFFFFF; border-bottom-color: #8B5CF6; }
-    .right { display: flex; align-items: center; gap: 10px; }
-    .search { background: #222A3C; border: none; border-radius: 10px; padding: 8px 14px; color: #F8FAFC; font-size: 13px; width: 140px; outline: none; }
-    .search::placeholder { color: #6B7AA8; }
-    .btn-login { background: #222A3C; color: #F8FAFC; border-radius: 10px; padding: 8px 16px; font-size: 13px; font-weight: 700; text-decoration: none; }
-    .card { max-width: 480px; margin: 60px auto; background: #2E374C; border-radius: 20px; padding: 28px; }
-    .row { display: flex; justify-content: space-between; padding: 14px 16px; background: #222A3C; border-radius: 12px; margin-top: 10px; font-size: 14px; }
-    .lbl { color: #6B7AA8; }
-    .val { color: #A5B4FC; font-weight: 700; }
-  </style>
+  <title>Натальная карта — AstroMatch</title>
+  <meta name="description" content="Натальная карта AstroMatch: планеты, стихии, фото профиля и данные рождения.">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header>
-    <div class="left">
-      <a href="/" class="logo"><span>✦</span> AstroMetch</a>
-      <nav>
-        <a href="/лента">Лента</a>
-        <a href="/мэтчи">Мэтчи</a>
-        <a href="/Профиль" class="active">Натальная карта</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html"><span class="logo-star">✦</span>AstroMatch</a>
+
+      <button class="burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mainNav">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <nav class="main-nav" id="mainNav">
+        <a href="index.html">Главная</a>
+        <a href="feed.html">Лента</a>
+        <a href="matches.html">Мэтчи</a>
+        <a href="profile.html" class="active">Натальная карта</a>
+        <div class="nav-mobile-extra">
+          <label class="search">
+            <input type="search" placeholder="Поиск" aria-label="Поиск">
+          </label>
+          <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+        </div>
       </nav>
-    </div>
-    <div class="right">
-      <input class="search" type="text" placeholder="Поиск">
-      <a href="/Профиль" class="btn-login">Войти</a>
+
+      <div class="header-actions">
+        <label class="search">
+          <input type="search" placeholder="Поиск" aria-label="Поиск">
+        </label>
+        <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+      </div>
     </div>
   </header>
-  <div class="card">
-    <h2 style="margin:0 0 8px; color:#FFFFFF;">Профиль и натальная карта</h2>
-    <p style="color:#A5B4FC; margin:0 0 18px; font-size:14px;">Раздел редактирования анкеты, фото и данных рождения.</p>
-    <div class="row"><span class="lbl">Статус API</span><span class="val">api.астрометч.fun</span></div>
-    <div class="row"><span class="lbl">Хранилище фото</span><span class="val">MinIO S3</span></div>
-    <div class="row"><span class="lbl">Натальная карта</span><span class="val">Ожидает расчёта</span></div>
-  </div>
+
+  <main>
+    <div class="container">
+      <section class="panel profile-top">
+        <div class="avatar avatar--lg">М</div>
+
+        <div class="profile-title">
+          <h1>Маша, 27</h1>
+          <p class="profile-sub">Лев · Пермь · онлайн</p>
+          <p class="profile-bio">Люблю астрономию, кофе и походы. Ищу того, с кем совпадает не только вайб.</p>
+        </div>
+
+        <div class="profile-stats">
+          <div><strong>24</strong><span>Мэтчи</span></div>
+          <div><strong>6</strong><span>Фото</span></div>
+          <div><strong>78%</strong><span>Совм.</span></div>
+        </div>
+
+        <button class="btn btn-dark" type="button" data-stub="Заглушка: редактирование анкеты подключится к api/profiles">
+          Изменить
+        </button>
+      </section>
+
+      <div class="profile-grid">
+        <section class="panel chart-panel">
+          <svg class="chart-svg" viewBox="0 0 400 400" role="img"
+               aria-label="Натальная карта: Солнце в Льве">
+            <circle cx="200" cy="200" r="188" fill="none" stroke="#3b4763"
+                    stroke-width="1.5" stroke-dasharray="2 8"></circle>
+            <circle cx="200" cy="200" r="172" fill="none" stroke="#2f3a55" stroke-width="1"></circle>
+            <circle cx="200" cy="200" r="160" fill="none" stroke="#8b5cf6" stroke-width="2"></circle>
+            <circle cx="200" cy="200" r="122" fill="none" stroke="#3b4763"
+                    stroke-width="6" stroke-dasharray="2 30"></circle>
+            <circle cx="200" cy="200" r="112" fill="none" stroke="#22d3ee" stroke-width="2"></circle>
+            <circle cx="200" cy="200" r="104" fill="none" stroke="#3b4763"
+                    stroke-width="1" stroke-dasharray="1 10"></circle>
+
+            <circle cx="200" cy="40" r="5" fill="#f472b6"></circle>
+            <circle cx="360" cy="200" r="5" fill="#fbbf24"></circle>
+            <circle cx="200" cy="360" r="5" fill="#22d3ee"></circle>
+            <circle cx="40" cy="200" r="5" fill="#34d399"></circle>
+
+            <text x="152" y="82" font-size="15" fill="#fbbf24" font-family="Segoe UI, Arial">♈</text>
+            <text x="288" y="118" font-size="15" fill="#22d3ee" font-family="Segoe UI, Arial">♓</text>
+            <text x="306" y="268" font-size="15" fill="#f472b6" font-family="Segoe UI, Arial">♎</text>
+            <text x="112" y="306" font-size="15" fill="#34d399" font-family="Segoe UI, Arial">♍</text>
+            <text x="88" y="158" font-size="15" fill="#a78bfa" font-family="Segoe UI, Arial">♉</text>
+
+            <rect x="178" y="178" width="44" height="44" rx="8" fill="#8b5cf6"></rect>
+            <text x="200" y="210" text-anchor="middle" font-size="26" fill="#ffffff"
+                  font-family="Segoe UI, Arial">♌</text>
+          </svg>
+          <p class="chart-caption">Солнце в Льве</p>
+        </section>
+
+        <div class="profile-middle">
+          <div class="planet-grid">
+            <div class="planet-card">
+              <span>Солнце</span>
+              <div class="planet-value"><span class="planet--fire">Лев</span><em>12°</em></div>
+            </div>
+            <div class="planet-card">
+              <span>Луна</span>
+              <div class="planet-value"><span class="planet--water">Рыбы</span><em>24°</em></div>
+            </div>
+            <div class="planet-card">
+              <span>Асцендент</span>
+              <div class="planet-value"><span class="planet--air">Весы</span><em>8°</em></div>
+            </div>
+            <div class="planet-card">
+              <span>Меркурий</span>
+              <div class="planet-value"><span class="planet--earth">Дева</span><em>3°</em></div>
+            </div>
+            <div class="planet-card">
+              <span>Венера</span>
+              <div class="planet-value"><span class="planet--earth">Дева</span><em>17°</em></div>
+            </div>
+            <div class="planet-card">
+              <span>Марс</span>
+              <div class="planet-value"><span class="planet--red">Скорпион</span><em>21°</em></div>
+            </div>
+          </div>
+
+          <section class="panel balance-panel">
+            <h2>Баланс стихий</h2>
+
+            <div class="balance-row">
+              <span>Огонь</span>
+              <div class="balance-track"><div class="balance-fill balance-fill--fire"></div></div>
+            </div>
+            <div class="balance-row">
+              <span>Вода</span>
+              <div class="balance-track"><div class="balance-fill balance-fill--water"></div></div>
+            </div>
+            <div class="balance-row">
+              <span>Воздух</span>
+              <div class="balance-track"><div class="balance-fill balance-fill--air"></div></div>
+            </div>
+            <div class="balance-row">
+              <span>Земля</span>
+              <div class="balance-track"><div class="balance-fill balance-fill--earth"></div></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="profile-side">
+          <section class="panel photos-panel">
+            <h2>Фото профиля</h2>
+            <div class="photo-grid">
+              <img src="assets/photos/group.png" alt="Фото профиля 1">
+              <img src="assets/photos/blue-crystal.png" alt="Фото профиля 2">
+              <img src="assets/photos/night-city.png" alt="Фото профиля 3">
+              <img src="assets/photos/sunset-drive.png" alt="Фото профиля 4">
+            </div>
+            <button class="add-photo" type="button" data-stub="Заглушка: загрузка фото подключится к api/profiles/me/photos">
+              Добавить фото
+            </button>
+          </section>
+
+          <section class="panel birth-panel">
+            <h2>Профиль рождения</h2>
+            <div class="birth-grid">
+              <div><span>Дата</span><strong>12.08.1997</strong></div>
+              <div><span>Время</span><strong>14:30</strong></div>
+              <div><span>Город</span><strong>Пермь, RU</strong></div>
+              <div><span>Часовой пояс</span><strong>UTC+5</strong></div>
+            </div>
+            <div class="birth-actions">
+              <button class="btn btn-dark" type="button" data-stub="Заглушка: редактирование данных рождения">
+                Редактировать
+              </button>
+              <button class="btn btn-primary" type="button" data-stub="Заглушка: экспорт карты в PDF">
+                Скачать PDF
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026</span>
+      <a class="footer-brand" href="index.html">AstroMatch</a>
+      <nav class="footer-links">
+        <a href="#" data-stub="Заглушка: страница политики конфиденциальности">Политика конфиденциальности</a>
+        <a href="#" data-stub="Заглушка: страница службы поддержки">Служба поддержки</a>
+        <a href="#" data-stub="Заглушка: страница мобильной версии">Мобильная версия</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="js/main.js" defer></script>
 </body>
 </html>

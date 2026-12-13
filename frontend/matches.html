@@ -3,66 +3,136 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Мэтчи — AstroMetch</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #222A3C; color: #F8FAFC; min-height: 100vh; }
-    header { background: #2E374C; padding: 16px 40px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
-    .left { display: flex; align-items: center; gap: 36px; flex-wrap: wrap; }
-    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF; font-size: 24px; font-weight: 700; }
-    .logo span { color: #F472B6; font-size: 26px; }
-    nav { display: flex; gap: 24px; }
-    nav a { color: #A5B4FC; text-decoration: none; font-size: 15px; padding-bottom: 6px; border-bottom: 2px solid transparent; }
-    nav a:hover, nav a.active { color: #FFFFFF; border-bottom-color: #8B5CF6; }
-    .right { display: flex; align-items: center; gap: 10px; }
-    .search { background: #222A3C; border: none; border-radius: 10px; padding: 8px 14px; color: #F8FAFC; font-size: 13px; width: 140px; outline: none; }
-    .search::placeholder { color: #6B7AA8; }
-    .btn-login { background: #222A3C; color: #F8FAFC; border-radius: 10px; padding: 8px 16px; font-size: 13px; font-weight: 700; text-decoration: none; }
-    .card { max-width: 480px; margin: 60px auto; background: #2E374C; border-radius: 20px; padding: 28px; }
-    .chat { display: flex; align-items: center; justify-content: space-between; background: #222A3C; padding: 14px 16px; border-radius: 14px; margin-top: 12px; }
-    .chat-left { display: flex; align-items: center; gap: 12px; }
-    .ava { width: 42px; height: 42px; border-radius: 50%; background: #2E374C; color: #F472B6; display: flex; align-items: center; justify-content: center; font-weight: 700; }
-    .score { background: #2E374C; color: #A5B4FC; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; }
-  </style>
+  <title>Мэтчи — AstroMatch</title>
+  <meta name="description" content="Мэтчи и чаты AstroMatch: взаимные симпатии и диалоги с людьми, с которыми совпали звёзды.">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header>
-    <div class="left">
-      <a href="/" class="logo"><span>✦</span> AstroMetch</a>
-      <nav>
-        <a href="/лента">Лента</a>
-        <a href="/мэтчи" class="active">Мэтчи</a>
-        <a href="/Профиль">Натальная карта</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html"><span class="logo-star">✦</span>AstroMatch</a>
+
+      <button class="burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mainNav">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <nav class="main-nav" id="mainNav">
+        <a href="index.html">Главная</a>
+        <a href="feed.html">Лента</a>
+        <a href="matches.html" class="active">Мэтчи</a>
+        <a href="profile.html">Натальная карта</a>
+        <div class="nav-mobile-extra">
+          <label class="search">
+            <input type="search" placeholder="Поиск" aria-label="Поиск">
+          </label>
+          <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+        </div>
       </nav>
-    </div>
-    <div class="right">
-      <input class="search" type="text" placeholder="Поиск">
-      <a href="/Профиль" class="btn-login">Войти</a>
+
+      <div class="header-actions">
+        <label class="search">
+          <input type="search" placeholder="Поиск" aria-label="Поиск">
+        </label>
+        <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+      </div>
     </div>
   </header>
-  <div class="card">
-    <h2 style="margin:0 0 8px; color:#FFFFFF;">Мэтчи и чаты</h2>
-    <p style="color:#A5B4FC; margin:0 0 18px; font-size:14px;">Взаимные симпатии и диалоги с совпавшими людьми.</p>
-    <div class="chat">
-      <div class="chat-left">
-        <div class="ava">А</div>
-        <div>
-          <div style="font-weight:700; color:#FFFFFF;">Алина, 24</div>
-          <div style="font-size:13px; color:#6B7AA8;">Привет! У нас Луна в одном знаке ✦</div>
-        </div>
+
+  <main>
+    <div class="container">
+      <div class="page-head">
+        <h1>Мэтчи и чаты</h1>
+        <p>Взаимные симпатии и диалоги с людьми, с которыми совпали звёзды.</p>
       </div>
-      <span class="score">96% ♎</span>
-    </div>
-    <div class="chat">
-      <div class="chat-left">
-        <div class="ava">Д</div>
-        <div>
-          <div style="font-weight:700; color:#FFFFFF;">Дмитрий, 27</div>
-          <div style="font-size:13px; color:#6B7AA8;">Взаимный мэтч • Начните диалог</div>
-        </div>
+
+      <div class="matches-layout">
+        <section class="panel">
+          <h2>Диалоги</h2>
+
+          <div class="chat-row" data-stub="Заглушка: чат откроется после подключения SignalR">
+            <div class="avatar">А</div>
+            <div class="chat-main">
+              <div class="chat-name">Алиса, 24</div>
+              <div class="chat-msg">Привет! У нас Луна в одном знаке ✦</div>
+            </div>
+            <div class="chat-side">
+              <span class="chat-time">21:14</span>
+              <span class="score-pill">92%</span>
+            </div>
+          </div>
+
+          <div class="chat-row" data-stub="Заглушка: чат откроется после подключения SignalR">
+            <div class="avatar">Д</div>
+            <div class="chat-main">
+              <div class="chat-name">Дмитрий, 27</div>
+              <div class="chat-msg">Взаимный мэтч — начните диалог</div>
+            </div>
+            <div class="chat-side">
+              <span class="chat-time">вчера</span>
+              <span class="score-pill">89%</span>
+            </div>
+          </div>
+
+          <div class="chat-row" data-stub="Заглушка: чат откроется после подключения SignalR">
+            <div class="avatar">М</div>
+            <div class="chat-main">
+              <div class="chat-name">Маша, 26</div>
+              <div class="chat-msg">Обсудим наши натальные карты?</div>
+            </div>
+            <div class="chat-side">
+              <span class="chat-time">пн</span>
+              <span class="score-pill">78%</span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="panel chat-preview">
+          <span class="big-star">✦</span>
+          <h2>Выберите диалог</h2>
+          <p>История сообщений и новые ответы появятся здесь, когда будет готов модуль Chat.</p>
+        </aside>
       </div>
-      <span class="score">89% ♏</span>
+
+      <section class="new-matches">
+        <div class="panel">
+          <h2>Новые мэтчи</h2>
+          <div class="avatar-strip">
+            <div class="strip-item" data-stub="Заглушка: профиль кандидата">
+              <div class="avatar">А</div>
+              <span>Алиса</span>
+            </div>
+            <div class="strip-item" data-stub="Заглушка: профиль кандидата">
+              <div class="avatar">Д</div>
+              <span>Дмитрий</span>
+            </div>
+            <div class="strip-item" data-stub="Заглушка: профиль кандидата">
+              <div class="avatar">М</div>
+              <span>Маша</span>
+            </div>
+            <div class="strip-item" data-stub="Заглушка: профиль кандидата">
+              <div class="avatar">К</div>
+              <span>Кира</span>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
-  </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026</span>
+      <a class="footer-brand" href="index.html">AstroMatch</a>
+      <nav class="footer-links">
+        <a href="#" data-stub="Заглушка: страница политики конфиденциальности">Политика конфиденциальности</a>
+        <a href="#" data-stub="Заглушка: страница службы поддержки">Служба поддержки</a>
+        <a href="#" data-stub="Заглушка: страница мобильной версии">Мобильная версия</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="js/main.js" defer></script>
 </body>
 </html>

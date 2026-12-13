@@ -3,46 +3,174 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Лента — AstroMetch</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #222A3C; color: #F8FAFC; min-height: 100vh; }
-    header { background: #2E374C; padding: 16px 40px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
-    .left { display: flex; align-items: center; gap: 36px; flex-wrap: wrap; }
-    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF; font-size: 24px; font-weight: 700; }
-    .logo span { color: #F472B6; font-size: 26px; }
-    nav { display: flex; gap: 24px; }
-    nav a { color: #A5B4FC; text-decoration: none; font-size: 15px; padding-bottom: 6px; border-bottom: 2px solid transparent; }
-    nav a:hover, nav a.active { color: #FFFFFF; border-bottom-color: #8B5CF6; }
-    .right { display: flex; align-items: center; gap: 10px; }
-    .search { background: #222A3C; border: none; border-radius: 10px; padding: 8px 14px; color: #F8FAFC; font-size: 13px; width: 140px; outline: none; }
-    .search::placeholder { color: #6B7AA8; }
-    .btn-login { background: #222A3C; color: #F8FAFC; border-radius: 10px; padding: 8px 16px; font-size: 13px; font-weight: 700; text-decoration: none; }
-    .card { max-width: 440px; margin: 60px auto; background: #2E374C; border-radius: 20px; padding: 32px; text-align: center; }
-    .ava { width: 88px; height: 88px; border-radius: 50%; background: #222A3C; color: #F472B6; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
-    .tag { display: inline-block; background: #222A3C; color: #A5B4FC; padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-top: 10px; }
-  </style>
+  <title>Лента — AstroMatch</title>
+  <meta name="description" content="Лента кандидатов AstroMatch: фильтры по возрасту, расстоянию и знаку зодиака, совместимость по натальной карте.">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header>
-    <div class="left">
-      <a href="/" class="logo"><span>✦</span> AstroMetch</a>
-      <nav>
-        <a href="/лента" class="active">Лента</a>
-        <a href="/мэтчи">Мэтчи</a>
-        <a href="/Профиль">Натальная карта</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html"><span class="logo-star">✦</span>AstroMatch</a>
+
+      <button class="burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mainNav">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <nav class="main-nav" id="mainNav">
+        <a href="index.html">Главная</a>
+        <a href="feed.html" class="active">Лента</a>
+        <a href="matches.html">Мэтчи</a>
+        <a href="profile.html">Натальная карта</a>
+        <div class="nav-mobile-extra">
+          <label class="search">
+            <input type="search" placeholder="Поиск" aria-label="Поиск">
+          </label>
+          <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+        </div>
       </nav>
-    </div>
-    <div class="right">
-      <input class="search" type="text" placeholder="Поиск">
-      <a href="/Профиль" class="btn-login">Войти</a>
+
+      <div class="header-actions">
+        <label class="search">
+          <input type="search" placeholder="Поиск" aria-label="Поиск">
+        </label>
+        <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+      </div>
     </div>
   </header>
-  <div class="card">
-    <div class="ava">✦</div>
-    <h2 style="margin:0 0 12px; color:#FFFFFF;">Лента совместимости</h2>
-    <p style="color:#A5B4FC; line-height:1.5; font-size:14px;">Здесь появятся анкеты кандидатов с расчётом синастрии.</p>
-    <div class="tag">Совместимость: 94% ♈ + ♌</div>
-  </div>
+
+  <main>
+    <div class="container feed-layout">
+      <section class="panel filters-panel">
+        <h2>Фильтры</h2>
+
+        <div class="filter-block">
+          <p class="filter-title">Возраст</p>
+          <input class="range" type="range" min="18" max="45" value="30" aria-label="Возраст">
+          <div class="range-scale"><span>18</span><span>45+</span></div>
+        </div>
+
+        <div class="filter-block" data-single>
+          <p class="filter-title">Расстояние</p>
+          <div class="chip-list">
+            <button class="chip is-active" type="button" data-group="distance">До 10 км</button>
+            <button class="chip" type="button" data-group="distance">До 20 км</button>
+            <button class="chip" type="button" data-group="distance">До 50 км</button>
+            <button class="chip" type="button" data-group="distance">Вся Россия</button>
+          </div>
+        </div>
+
+        <div class="filter-block" data-single>
+          <p class="filter-title">Знак зодиака</p>
+          <div class="chip-list chip-list--2">
+            <button class="chip" type="button" data-group="zodiac">Лев</button>
+            <button class="chip" type="button" data-group="zodiac">Рыбы</button>
+            <button class="chip" type="button" data-group="zodiac">Весы</button>
+            <button class="chip" type="button" data-group="zodiac">Дева</button>
+          </div>
+        </div>
+
+        <div class="filter-block">
+          <p class="filter-title">Интересы</p>
+          <div class="chip-list chip-list--2">
+            <button class="chip" type="button" data-group="interest">Астрономия</button>
+            <button class="chip" type="button" data-group="interest">Кофе</button>
+            <button class="chip" type="button" data-group="interest">Походы</button>
+            <button class="chip" type="button" data-group="interest">Кино</button>
+            <button class="chip" type="button" data-group="interest">Музыка</button>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-block" type="button"
+                data-stub="Заглушка: фильтры пока не применяются к выборке">
+          Применить
+        </button>
+      </section>
+
+      <section class="candidate" aria-label="Карточка кандидата">
+        <img src="assets/photos/night-city.png" alt="Алиса на ночной улице">
+
+        <div class="candidate-top">
+          <div class="candidate-segments" aria-hidden="true">
+            <span class="segment is-done"></span>
+            <span class="segment"></span>
+            <span class="segment"></span>
+          </div>
+          <button class="candidate-settings" type="button" aria-label="Настройки карточки"
+                  data-stub="Заглушка: настройки карточки кандидата">⚙</button>
+        </div>
+
+        <div class="candidate-body">
+          <h1 class="candidate-name">Алиса, 27, Лев</h1>
+          <div class="candidate-meta">
+            <span>1 км от вас</span>
+            <span class="compat-badge">92%</span>
+          </div>
+          <p class="candidate-text">
+            Люблю астрономию, кофе и длинные прогулки.
+            Ищу того, с кем можно смотреть на звёзды и молчать.
+          </p>
+        </div>
+
+        <div class="candidate-actions">
+          <button class="swipe-btn swipe-btn--no" type="button" aria-label="Пропустить"
+                  data-stub="Заглушка: дизлайк уйдёт в модуль Matching">×</button>
+          <button class="swipe-btn swipe-btn--yes" type="button" aria-label="Нравится"
+                  data-stub="Заглушка: лайк уйдёт в модуль Matching">♥</button>
+        </div>
+      </section>
+
+      <aside class="panel compat-panel">
+        <h2>Совместимость</h2>
+
+        <div class="score-ring">
+          <svg viewBox="0 0 200 200" role="img" aria-label="92 процента совместимости">
+            <circle cx="100" cy="100" r="88" fill="none" stroke="#1f2739" stroke-width="12"></circle>
+            <circle cx="100" cy="100" r="88" fill="none" stroke="#8b5cf6" stroke-width="12"
+                    stroke-linecap="round" stroke-dasharray="509 553"></circle>
+          </svg>
+          <div class="score-text">
+            <strong>92%</strong>
+            <span>отличная пара</span>
+          </div>
+        </div>
+
+        <div class="traits">
+          <div class="trait">
+            <div class="trait-label"><span>Эмоции</span></div>
+            <div class="trait-track"><div class="trait-fill trait-fill--pink"></div></div>
+          </div>
+          <div class="trait">
+            <div class="trait-label"><span>Интеллект</span></div>
+            <div class="trait-track"><div class="trait-fill trait-fill--cyan"></div></div>
+          </div>
+          <div class="trait">
+            <div class="trait-label"><span>Быт</span></div>
+            <div class="trait-track"><div class="trait-fill trait-fill--green"></div></div>
+          </div>
+          <div class="trait">
+            <div class="trait-label"><span>Страсть</span></div>
+            <div class="trait-track"><div class="trait-fill trait-fill--yellow"></div></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026</span>
+      <a class="footer-brand" href="index.html">AstroMatch</a>
+      <nav class="footer-links">
+        <a href="#" data-stub="Заглушка: страница политики конфиденциальности">Политика конфиденциальности</a>
+        <a href="#" data-stub="Заглушка: страница службы поддержки">Служба поддержки</a>
+        <a href="#" data-stub="Заглушка: страница мобильной версии">Мобильная версия</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="js/main.js" defer></script>
+  <script src="js/feed.js" defer></script>
 </body>
 </html>

@@ -1,7 +1,37 @@
 /notes
+
 # .NET
 bin/
 obj/
 .vs/
 *.user
+*.suo
+TestResults/
+*.trx
+publish/
+
+# Секреты и локальные настройки
 .env
+.env.*
+!.env.example
+secrets.json
+appsettings.*.local.json
+
+# Редакторы и IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Фронтенд и Node
+node_modules/
+dist/
+coverage/
+npm-debug.log*
+yarn-error.log*
+
+# ОС и служебные файлы
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
