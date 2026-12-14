@@ -1,4 +1,5 @@
-// Общие элементы интерфейса: мобильное меню и временные заглушки.
+// Общие элементы интерфейса: мобильное меню, всплывающие сообщения,
+// состояние входа в шапке и временные заглушки.
 
 const burger = document.querySelector('.burger');
 const mainNav = document.querySelector('.main-nav');
@@ -29,10 +30,53 @@ function showToast(message) {
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(function () {
     toast.classList.remove('is-visible');
-  }, 2400);
+  }, 3200);
 }
 
-// Пока API нет, формы и кнопки просто показывают сообщение.
+// Если пользователь вошёл, заменяем ссылки «Войти» на email и кнопку «Выйти».
+function renderAuthState() {
+  const session = getSession();
+  if (!session) {
+    return;
+  }
+
+  document.querySelectorAll('.js-login').forEach(function (loginLink) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'auth-user';
+
+    const chip = document.createElement('span');
+    chip.className = 'user-chip';
+    chip.title = session.email || '';
+
+    const avatar = document.createElement('span');
+    avatar.className = 'user-avatar';
+    avatar.textContent = (session.email || '?').charAt(0).toUpperCase();
+
+    const email = document.createElement('span');
+    email.className = 'user-email';
+    email.textContent = session.email || 'Аккаунт';
+
+    chip.appendChild(avatar);
+    chip.appendChild(email);
+
+    const logoutButton = document.createElement('button');
+    logoutButton.type = 'button';
+    logoutButton.className = 'btn btn-dark btn-sm';
+    logoutButton.textContent = 'Выйти';
+    logoutButton.addEventListener('click', function () {
+      clearSession();
+      window.location.href = 'index.html';
+    });
+
+    wrapper.appendChild(chip);
+    wrapper.appendChild(logoutButton);
+    loginLink.replaceWith(wrapper);
+  });
+}
+
+renderAuthState();
+
+// Временные заглушки для экранов, которые ещё не подключены к API.
 document.querySelectorAll('form[data-stub]').forEach(function (form) {
   form.addEventListener('submit', function (event) {
     event.preventDefault();

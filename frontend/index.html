@@ -27,7 +27,7 @@
           <label class="search">
             <input type="search" placeholder="Поиск" aria-label="Поиск">
           </label>
-          <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+          <a class="btn btn-dark btn-sm js-login" href="login.html">Войти</a>
         </div>
       </nav>
 
@@ -35,7 +35,7 @@
         <label class="search">
           <input type="search" placeholder="Поиск" aria-label="Поиск">
         </label>
-        <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+        <a class="btn btn-dark btn-sm js-login" href="login.html">Войти</a>
       </div>
     </div>
   </header>
@@ -64,22 +64,18 @@
           <h2>Создать профиль</h2>
           <p class="signup-note">Бесплатно. Безопасно. По звёздам.</p>
 
-          <form data-stub="Заглушка: регистрация подключится к api/users/register">
+          <form data-register-form>
             <div class="field">
               <label for="email">Email</label>
-              <input id="email" name="email" type="email" placeholder="you@example.com" required>
+              <input id="email" name="email" type="email" placeholder="you@example.com"
+                     autocomplete="email" maxlength="256" required>
             </div>
             <div class="field">
               <label for="password">Пароль</label>
-              <input id="password" name="password" type="password" placeholder="••••••••" minlength="8" required>
+              <input id="password" name="password" type="password" placeholder="••••••••"
+                     autocomplete="new-password" minlength="8" maxlength="100" required>
             </div>
-            <div class="field">
-              <label for="birthDate">Дата рождения</label>
-              <div class="field-row">
-                <input id="birthDate" name="birthDate" type="date" required>
-                <input name="birthTime" type="time" aria-label="Время рождения">
-              </div>
-            </div>
+            <p class="form-hint">Минимум 8 символов.</p>
             <label class="check">
               <input type="checkbox" required>
               <span>Мне есть 18 лет</span>
@@ -89,9 +85,11 @@
               <span>Согласен с правилами сервиса</span>
             </label>
             <button class="btn btn-primary" type="submit">Создать аккаунт</button>
+            <p class="form-error" role="alert" hidden></p>
+            <p class="form-success" role="status" hidden></p>
             <p class="signup-footer">
               Уже есть аккаунт?
-              <a href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+              <a href="login.html">Войти</a>
             </p>
           </form>
         </aside>
@@ -175,6 +173,8 @@
     </div>
   </footer>
 
+  <script src="js/api.js" defer></script>
   <script src="js/main.js" defer></script>
+  <script src="js/auth.js" defer></script>
 </body>
 </html>
