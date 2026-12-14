@@ -11,5 +11,8 @@ public class ProfilesMappingProfile : AutoMapper.Profile
         // Url выдаёт хранилище изображений, его заполняет ProfilePhotoService
         CreateMap<ProfilePhoto, ProfilePhotoDto>()
             .ForMember(dto => dto.Url, options => options.Ignore());
+
+        CreateMap<BirthData, BirthDataDto>();
+        CreateMap<Profile, ProfileDto>();
     }
 }

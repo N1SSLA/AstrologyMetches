@@ -1,4 +1,5 @@
 using AstrologyMatches.Profiles.Application;
+using AstrologyMatches.Profiles.Application.Contracts;
 using AstrologyMatches.Profiles.Application.Services;
 using AstrologyMatches.Profiles.Application.Storage;
 using AstrologyMatches.Profiles.Infrastructure.Persistence;
@@ -29,7 +30,9 @@ public static class ProfilesModule
 
         AddMinioPhotoStorage(services, configuration);
 
+        services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
+        services.AddScoped<IProfilesModuleApi, ProfilesModuleApi>();
 
         services.AddAutoMapper(config => config.AddProfile<ProfilesMappingProfile>());
 

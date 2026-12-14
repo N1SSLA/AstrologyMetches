@@ -28,7 +28,7 @@ public class ProfilePhotoServiceTests
             .Options;
         _dbContext = new ProfilesDbContext(options);
 
-        _profile = new Profile(_userId);
+        _profile = new Profile(_userId, "Тест");
         _dbContext.Profiles.Add(_profile);
         _dbContext.SaveChanges();
 
@@ -137,7 +137,7 @@ public class ProfilePhotoServiceTests
         ProfilePhotoDto photo = await _service.UploadAsync(_userId, CreateJpegStream(), CancellationToken.None);
 
         var otherUserId = Guid.NewGuid();
-        _dbContext.Profiles.Add(new Profile(otherUserId));
+        _dbContext.Profiles.Add(new Profile(otherUserId, "Другой"));
         await _dbContext.SaveChangesAsync();
 
         await Assert.ThrowsAsync<NotFoundException>(() =>

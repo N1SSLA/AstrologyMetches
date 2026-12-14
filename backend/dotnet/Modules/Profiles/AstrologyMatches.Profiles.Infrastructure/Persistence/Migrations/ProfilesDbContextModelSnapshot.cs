@@ -23,11 +23,61 @@ namespace AstrologyMatches.Profiles.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AstrologyMatches.Profiles.Domain.BirthData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("city");
+
+                    b.Property<DateOnly>("DateOfBirth")
+                        .HasColumnType("date")
+                        .HasColumnName("date_of_birth");
+
+                    b.Property<bool>("HideBirthTime")
+                        .HasColumnType("boolean")
+                        .HasColumnName("hide_birth_time");
+
+                    b.Property<Guid>("ProfileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("profile_id");
+
+                    b.Property<TimeOnly?>("TimeOfBirth")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("time_of_birth");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("time_zone");
+
+                    b.HasKey("Id")
+                        .HasName("pk_birth_data");
+
+                    b.HasIndex("ProfileId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_birth_data_profile_id");
+
+                    b.ToTable("birth_data", "profiles");
+                });
+
             modelBuilder.Entity("AstrologyMatches.Profiles.Domain.Profile", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
@@ -76,6 +126,16 @@ namespace AstrologyMatches.Profiles.Infrastructure.Persistence.Migrations
                     b.ToTable("profile_photos", "profiles");
                 });
 
+            modelBuilder.Entity("AstrologyMatches.Profiles.Domain.BirthData", b =>
+                {
+                    b.HasOne("AstrologyMatches.Profiles.Domain.Profile", null)
+                        .WithOne("BirthData")
+                        .HasForeignKey("AstrologyMatches.Profiles.Domain.BirthData", "ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_birth_data_profiles_profile_id");
+                });
+
             modelBuilder.Entity("AstrologyMatches.Profiles.Domain.ProfilePhoto", b =>
                 {
                     b.HasOne("AstrologyMatches.Profiles.Domain.Profile", null)
@@ -84,6 +144,11 @@ namespace AstrologyMatches.Profiles.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_profile_photos_profiles_profile_id");
+                });
+
+            modelBuilder.Entity("AstrologyMatches.Profiles.Domain.Profile", b =>
+                {
+                    b.Navigation("BirthData");
                 });
 #pragma warning restore 612, 618
         }
