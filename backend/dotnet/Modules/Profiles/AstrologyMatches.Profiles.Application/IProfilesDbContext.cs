@@ -10,6 +10,8 @@ public interface IProfilesDbContext
 {
     DbSet<Profile> Profiles { get; }
 
+    DbSet<BirthData> BirthData { get; }
+
     DbSet<ProfilePhoto> ProfilePhotos { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);

@@ -1,5 +1,6 @@
 using AstrologyMatches.Api.Extensions;
 using AstrologyMatches.Api.Middleware;
+using AstrologyMatches.Astrology.Infrastructure;
 using AstrologyMatches.Profiles.Infrastructure;
 using AstrologyMatches.Users.Infrastructure;
 
@@ -20,6 +21,16 @@ builder.Services.AddAutoMapper(config => config.LicenseKey = builder.Configurati
 
 builder.Services.AddUsersModule(builder.Configuration);
 builder.Services.AddProfilesModule(builder.Configuration);
+builder.Services.AddAstrologyModule(builder.Configuration);
+
+// Статический фронтенд открыт с другого адреса, поэтому в разработке разрешаем кросс-доменные запросы
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddCors(options => options.AddPolicy("Frontend", policy => policy
+        .AllowAnyOrigin()
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
+}
 
 var app = builder.Build();
 
@@ -33,6 +44,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("Frontend");
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
