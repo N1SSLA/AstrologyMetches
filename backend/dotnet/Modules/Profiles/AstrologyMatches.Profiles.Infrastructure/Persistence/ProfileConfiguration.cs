@@ -13,6 +13,8 @@ public class ProfileConfiguration : IEntityTypeConfiguration<Profile>
         builder.HasKey(p => p.Id);
         builder.Property(p => p.Id).ValueGeneratedNever();
 
+        builder.Property(p => p.Name).HasMaxLength(100).IsRequired();
+
         // У одного аккаунта одна анкета. FK на users.users не делаем: между модулями храним только Id
         builder.HasIndex(p => p.UserId).IsUnique();
     }

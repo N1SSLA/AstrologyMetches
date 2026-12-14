@@ -68,6 +68,7 @@ dotnet tool restore
 ```
 dotnet ef database update --context UsersDbContext --project backend/dotnet/Modules/Users/AstrologyMatches.Users.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context ProfilesDbContext --project backend/dotnet/Modules/Profiles/AstrologyMatches.Profiles.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
+dotnet ef database update --context AstrologyDbContext --project backend/dotnet/Modules/Astrology/AstrologyMatches.Astrology.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 ```
 
 Новая миграция:
@@ -94,6 +95,9 @@ Directory.Build.props            общие настройки проектов
 Host/AstrologyMatches.Api        Program.cs, middleware, Swagger, JWT
 Shared/AstrologyMatches.Shared   общие исключения, настройки JWT, GetUserId()
 Modules/Users/...                регистрация, вход, аккаунт (api/users)
-Modules/Profiles/...             пока только фото профиля в MinIO (api/profiles/.../photos); анкету добавит автор модуля
+Modules/Profiles/...             анкета, данные рождения и фото (api/profiles/me, api/profiles/.../photos)
+Modules/Astrology/...            натальная карта через AstroService (api/astrology/me/...)
 tests/AstrologyMatches.<Модуль>.Tests
 ```
+
+AstroService запускается отдельно (по умолчанию `http://127.0.0.1:8000`), его адрес задаётся в `AstroService:BaseUrl` (`appsettings.json`).
