@@ -3,507 +3,195 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Профиль и Натальная карта — AstroMetch</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #222A3C; color: #F8FAFC; min-height: 100vh; }
-    header { background: #2E374C; padding: 16px 40px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
-    .left { display: flex; align-items: center; gap: 36px; flex-wrap: wrap; }
-    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF; font-size: 24px; font-weight: 700; }
-    .logo span { color: #F472B6; font-size: 26px; }
-    nav { display: flex; gap: 24px; }
-    nav a { color: #A5B4FC; text-decoration: none; font-size: 15px; padding-bottom: 6px; border-bottom: 2px solid transparent; }
-    nav a:hover, nav a.active { color: #FFFFFF; border-bottom-color: #8B5CF6; }
-    .btn-login { background: #222A3C; color: #F8FAFC; border: none; border-radius: 10px; padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer; }
-    main { max-width: 520px; margin: 0 auto; padding: 28px 20px 40px; }
-    section { background: #2E374C; border-radius: 20px; padding: 24px; margin-bottom: 20px; }
-    h2 { margin: 0 0 4px; color: #FFFFFF; font-size: 18px; }
-    .muted { color: #6B7AA8; font-size: 13px; }
-    .chart-box { text-align: center; }
-    .chart-box img { width: 100%; max-width: 320px; height: auto; }
-    .chart-title { margin-top: 8px; color: #A5B4FC; font-size: 14px; }
-    .planets { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
-    .planet { background: #222A3C; border-radius: 12px; padding: 12px 14px; }
-    .planet .name { color: #6B7AA8; font-size: 12px; }
-    .planet .value { font-size: 15px; font-weight: 700; margin-top: 4px; }
-    .bars { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
-    .bar-row { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 10px; }
-    .bar { background: #222A3C; border-radius: 8px; height: 16px; overflow: hidden; }
-    .bar > span { display: block; height: 100%; border-radius: 8px; }
-    .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-    .photos img { width: 100%; height: 110px; object-fit: cover; border-radius: 12px; background: #222A3C; }
-    .link-btn { background: none; border: none; color: #A5B4FC; font-size: 13px; font-weight: 700; cursor: pointer; padding: 10px 0 0; display: block; width: 100%; }
-    .row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; background: #222A3C; border-radius: 12px; margin-top: 10px; font-size: 14px; }
-    .row .lbl { color: #6B7AA8; }
-    .row .val { color: #A5B4FC; font-weight: 700; text-align: right; }
-    .btn-primary { width: 100%; margin-top: 16px; background: #222A3C; color: #F8FAFC; border: none; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
-    .btn-accent { background: #8B5CF6; color: #FFFFFF; }
-    form { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
-    label { font-size: 12px; color: #6B7AA8; display: flex; flex-direction: column; gap: 6px; }
-    input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="time"] {
-      background: #222A3C; border: none; border-radius: 10px; padding: 10px 12px; color: #F8FAFC; font-size: 14px; outline: none;
-    }
-    .check { flex-direction: row; align-items: center; gap: 8px; color: #A5B4FC; }
-    .message { margin-top: 10px; font-size: 13px; color: #FCA5A5; }
-    .hidden { display: none !important; }
-    footer { text-align: center; padding: 30px 20px; color: #6B7AA8; font-size: 13px; line-height: 2; }
-    @media (max-width: 560px) { header { padding: 14px 18px; } .left { gap: 16px; } main { padding: 20px 14px 30px; } }
-  </style>
+  <title>Натальная карта — AstroMatch</title>
+  <meta name="description" content="Натальная карта AstroMatch: планеты, стихии, фото профиля и данные рождения.">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header>
-    <div class="left">
-      <a href="/" class="logo"><span>&#10022;</span> AstroMetch</a>
-      <nav>
-        <a href="/лента">Лента</a>
-        <a href="/мэтчи">Мэтчи</a>
-        <a href="/Профиль" class="active">Натальная карта</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html"><span class="logo-star">✦</span>AstroMatch</a>
+
+      <button class="burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mainNav">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <nav class="main-nav" id="mainNav">
+        <a href="index.html">Главная</a>
+        <a href="feed.html">Лента</a>
+        <a href="matches.html">Мэтчи</a>
+        <a href="profile.html" class="active">Натальная карта</a>
+        <div class="nav-mobile-extra">
+          <label class="search">
+            <input type="search" placeholder="Поиск" aria-label="Поиск">
+          </label>
+          <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+        </div>
       </nav>
+
+      <div class="header-actions">
+        <label class="search">
+          <input type="search" placeholder="Поиск" aria-label="Поиск">
+        </label>
+        <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+      </div>
     </div>
-    <button id="authButton" class="btn-login">Войти</button>
   </header>
 
   <main>
-    <div id="message" class="message"></div>
+    <div class="container">
+      <section class="panel profile-top">
+        <div class="avatar avatar--lg">М</div>
 
-    <!-- Вход -->
-    <section id="loginSection" class="hidden">
-      <h2>Вход</h2>
-      <p class="muted">Войдите, чтобы увидеть профиль и натальную карту.</p>
-      <form id="loginForm">
-        <label>Email
-          <input type="email" id="loginEmail" autocomplete="username" required>
-        </label>
-        <label>Пароль
-          <input type="password" id="loginPassword" autocomplete="current-password" required>
-        </label>
-        <button type="submit" class="btn-primary btn-accent">Войти</button>
-      </form>
-    </section>
+        <div class="profile-title">
+          <h1>Маша, 27</h1>
+          <p class="profile-sub">Лев · Пермь · онлайн</p>
+          <p class="profile-bio">Люблю астрономию, кофе и походы. Ищу того, с кем совпадает не только вайб.</p>
+        </div>
 
-    <!-- Профиль -->
-    <div id="profileContent" class="hidden">
-      <section class="chart-box">
-        <img id="chartImage" alt="Натальная карта" class="hidden">
-        <div id="chartEmpty" class="muted">Натальная карта появится после заполнения данных рождения.</div>
-        <div id="chartTitle" class="chart-title"></div>
-        <div id="planets" class="planets"></div>
+        <div class="profile-stats">
+          <div><strong>24</strong><span>Мэтчи</span></div>
+          <div><strong>6</strong><span>Фото</span></div>
+          <div><strong>78%</strong><span>Совм.</span></div>
+        </div>
+
+        <button class="btn btn-dark" type="button" data-stub="Заглушка: редактирование анкеты подключится к api/profiles">
+          Изменить
+        </button>
       </section>
 
-      <section>
-        <h2>Баланс стихий</h2>
-        <div id="bars" class="bars"></div>
-      </section>
+      <div class="profile-grid">
+        <section class="panel chart-panel">
+          <svg class="chart-svg" viewBox="0 0 400 400" role="img"
+               aria-label="Натальная карта: Солнце в Льве">
+            <circle cx="200" cy="200" r="188" fill="none" stroke="#3b4763"
+                    stroke-width="1.5" stroke-dasharray="2 8"></circle>
+            <circle cx="200" cy="200" r="172" fill="none" stroke="#2f3a55" stroke-width="1"></circle>
+            <circle cx="200" cy="200" r="160" fill="none" stroke="#8b5cf6" stroke-width="2"></circle>
+            <circle cx="200" cy="200" r="122" fill="none" stroke="#3b4763"
+                    stroke-width="6" stroke-dasharray="2 30"></circle>
+            <circle cx="200" cy="200" r="112" fill="none" stroke="#22d3ee" stroke-width="2"></circle>
+            <circle cx="200" cy="200" r="104" fill="none" stroke="#3b4763"
+                    stroke-width="1" stroke-dasharray="1 10"></circle>
 
-      <section>
-        <h2>Фото профиля</h2>
-        <div id="photos" class="photos"></div>
-        <button id="addPhotoButton" class="link-btn">Добавить фото</button>
-        <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" class="hidden">
-      </section>
+            <circle cx="200" cy="40" r="5" fill="#f472b6"></circle>
+            <circle cx="360" cy="200" r="5" fill="#fbbf24"></circle>
+            <circle cx="200" cy="360" r="5" fill="#22d3ee"></circle>
+            <circle cx="40" cy="200" r="5" fill="#34d399"></circle>
 
-      <section>
-        <h2>Профиль рождения</h2>
-        <div id="birthView"></div>
-        <button id="editButton" class="btn-primary">Редактировать</button>
+            <text x="152" y="82" font-size="15" fill="#fbbf24" font-family="Segoe UI, Arial">♈</text>
+            <text x="288" y="118" font-size="15" fill="#22d3ee" font-family="Segoe UI, Arial">♓</text>
+            <text x="306" y="268" font-size="15" fill="#f472b6" font-family="Segoe UI, Arial">♎</text>
+            <text x="112" y="306" font-size="15" fill="#34d399" font-family="Segoe UI, Arial">♍</text>
+            <text x="88" y="158" font-size="15" fill="#a78bfa" font-family="Segoe UI, Arial">♉</text>
 
-        <form id="editForm" class="hidden">
-          <label>Имя
-            <input type="text" id="editName" maxlength="100" required>
-          </label>
-          <label>Дата рождения
-            <input type="date" id="editDate" required>
-          </label>
-          <label>Время рождения (если известно)
-            <input type="time" id="editTime">
-          </label>
-          <label>Город рождения
-            <input type="text" id="editCity" maxlength="100" required>
-          </label>
-          <label>Часовой пояс (IANA)
-            <input type="text" id="editTimeZone" maxlength="100" placeholder="Europe/Moscow" required>
-          </label>
-          <label class="check">
-            <input type="checkbox" id="editHideTime"> Скрывать время рождения
-          </label>
-          <button type="submit" class="btn-primary btn-accent">Сохранить</button>
-          <button type="button" id="cancelEditButton" class="link-btn">Отмена</button>
-        </form>
-      </section>
+            <rect x="178" y="178" width="44" height="44" rx="8" fill="#8b5cf6"></rect>
+            <text x="200" y="210" text-anchor="middle" font-size="26" fill="#ffffff"
+                  font-family="Segoe UI, Arial">♌</text>
+          </svg>
+          <p class="chart-caption">Солнце в Льве</p>
+        </section>
+
+        <div class="profile-middle">
+          <div class="planet-grid">
+            <div class="planet-card">
+              <span>Солнце</span>
+              <div class="planet-value"><span class="planet--fire">Лев</span><em>12°</em></div>
+            </div>
+            <div class="planet-card">
+              <span>Луна</span>
+              <div class="planet-value"><span class="planet--water">Рыбы</span><em>24°</em></div>
+            </div>
+            <div class="planet-card">
+              <span>Асцендент</span>
+              <div class="planet-value"><span class="planet--air">Весы</span><em>8°</em></div>
+            </div>
+            <div class="planet-card">
+              <span>Меркурий</span>
+              <div class="planet-value"><span class="planet--earth">Дева</span><em>3°</em></div>
+            </div>
+            <div class="planet-card">
+              <span>Венера</span>
+              <div class="planet-value"><span class="planet--earth">Дева</span><em>17°</em></div>
+            </div>
+            <div class="planet-card">
+              <span>Марс</span>
+              <div class="planet-value"><span class="planet--red">Скорпион</span><em>21°</em></div>
+            </div>
+          </div>
+
+          <section class="panel balance-panel">
+            <h2>Баланс стихий</h2>
+
+            <div class="balance-row">
+              <span>Огонь</span>
+              <div class="balance-track"><div class="balance-fill balance-fill--fire"></div></div>
+            </div>
+            <div class="balance-row">
+              <span>Вода</span>
+              <div class="balance-track"><div class="balance-fill balance-fill--water"></div></div>
+            </div>
+            <div class="balance-row">
+              <span>Воздух</span>
+              <div class="balance-track"><div class="balance-fill balance-fill--air"></div></div>
+            </div>
+            <div class="balance-row">
+              <span>Земля</span>
+              <div class="balance-track"><div class="balance-fill balance-fill--earth"></div></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="profile-side">
+          <section class="panel photos-panel">
+            <h2>Фото профиля</h2>
+            <div class="photo-grid">
+              <img src="assets/photos/group.png" alt="Фото профиля 1">
+              <img src="assets/photos/blue-crystal.png" alt="Фото профиля 2">
+              <img src="assets/photos/night-city.png" alt="Фото профиля 3">
+              <img src="assets/photos/sunset-drive.png" alt="Фото профиля 4">
+            </div>
+            <button class="add-photo" type="button" data-stub="Заглушка: загрузка фото подключится к api/profiles/me/photos">
+              Добавить фото
+            </button>
+          </section>
+
+          <section class="panel birth-panel">
+            <h2>Профиль рождения</h2>
+            <div class="birth-grid">
+              <div><span>Дата</span><strong>12.08.1997</strong></div>
+              <div><span>Время</span><strong>14:30</strong></div>
+              <div><span>Город</span><strong>Пермь, RU</strong></div>
+              <div><span>Часовой пояс</span><strong>UTC+5</strong></div>
+            </div>
+            <div class="birth-actions">
+              <button class="btn btn-dark" type="button" data-stub="Заглушка: редактирование данных рождения">
+                Редактировать
+              </button>
+              <button class="btn btn-primary" type="button" data-stub="Заглушка: экспорт карты в PDF">
+                Скачать PDF
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
   </main>
 
-  <footer>
-    Мобильная версия<br>
-    Служба поддержки<br>
-    Политика конфиденциальности<br>
-    2026
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026</span>
+      <a class="footer-brand" href="index.html">AstroMatch</a>
+      <nav class="footer-links">
+        <a href="#" data-stub="Заглушка: страница политики конфиденциальности">Политика конфиденциальности</a>
+        <a href="#" data-stub="Заглушка: страница службы поддержки">Служба поддержки</a>
+        <a href="#" data-stub="Заглушка: страница мобильной версии">Мобильная версия</a>
+      </nav>
+    </div>
   </footer>
 
-  <script>
-    const API = localStorage.getItem('apiBase') || 'http://localhost:5198';
-    const TOKEN_KEY = 'astroToken';
-
-    const PLANET_NAMES = {
-      sun: 'Солнце',
-      moon: 'Луна',
-      ascendant: 'Асцендент',
-      venus: 'Венера',
-      mars: 'Марс'
-    };
-
-    const SIGN_NAMES = {
-      Ari: 'Овен', Tau: 'Телец', Gem: 'Близнецы', Can: 'Рак', Leo: 'Лев', Vir: 'Дева',
-      Lib: 'Весы', Sco: 'Скорпион', Sag: 'Стрелец', Cap: 'Козерог', Aqu: 'Водолей', Pis: 'Рыбы'
-    };
-
-    const ELEMENT_NAMES = { Fire: 'Огонь', Water: 'Вода', Air: 'Воздух', Earth: 'Земля' };
-    const ELEMENT_COLORS = { Fire: '#F472B6', Water: '#22D3EE', Air: '#FBBF24', Earth: '#34D399' };
-
-    const messageElement = document.getElementById('message');
-    const loginSection = document.getElementById('loginSection');
-    const profileContent = document.getElementById('profileContent');
-    const authButton = document.getElementById('authButton');
-
-    let currentProfile = null;
-
-    function getToken() {
-      return localStorage.getItem(TOKEN_KEY);
-    }
-
-    function showMessage(text) {
-      messageElement.textContent = text || '';
-    }
-
-    function signName(sign) {
-      return SIGN_NAMES[sign] || sign || '';
-    }
-
-    async function apiFetch(path, options = {}) {
-      const headers = options.headers || {};
-      const token = getToken();
-      if (token) {
-        headers['Authorization'] = 'Bearer ' + token;
-      }
-      const response = await fetch(API + path, { ...options, headers });
-      if (response.status === 401) {
-        logout();
-        throw new Error('Нужно войти заново.');
-      }
-      return response;
-    }
-
-    async function readJson(response) {
-      if (!response.ok) {
-        let detail = 'Ошибка ' + response.status;
-        try {
-          const problem = await response.json();
-          detail = problem.detail || problem.title || detail;
-        } catch (e) {
-          // тело ответа не JSON — оставляем код ошибки
-        }
-        throw new Error(detail);
-      }
-      return response.json();
-    }
-
-    function logout() {
-      localStorage.removeItem(TOKEN_KEY);
-      currentProfile = null;
-      authButton.textContent = 'Войти';
-      loginSection.classList.remove('hidden');
-      profileContent.classList.add('hidden');
-    }
-
-    function onLogin(event) {
-      event.preventDefault();
-      showMessage('');
-      const body = {
-        email: document.getElementById('loginEmail').value,
-        password: document.getElementById('loginPassword').value
-      };
-      fetch(API + '/api/users/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      })
-        .then(readJson)
-        .then((auth) => {
-          localStorage.setItem(TOKEN_KEY, auth.accessToken);
-          authButton.textContent = 'Выйти';
-          loginSection.classList.add('hidden');
-          profileContent.classList.remove('hidden');
-          loadAll();
-        })
-        .catch((error) => showMessage(error.message));
-    }
-
-    async function loadAll() {
-      showMessage('');
-      await loadProfile();
-      loadPhotos();
-      loadNatalProfile();
-      loadChart();
-    }
-
-    async function loadProfile() {
-      try {
-        const response = await apiFetch('/api/profiles/me');
-        if (response.status === 404) {
-          currentProfile = null;
-          renderBirth();
-          return;
-        }
-        currentProfile = await readJson(response);
-        renderBirth();
-      } catch (error) {
-        showMessage(error.message);
-      }
-    }
-
-    function renderBirth() {
-      const container = document.getElementById('birthView');
-      if (!currentProfile || !currentProfile.birthData) {
-        container.innerHTML = '<p class="muted">Данные рождения пока не заполнены.</p>';
-        return;
-      }
-      const birth = currentProfile.birthData;
-      const date = formatDate(birth.dateOfBirth);
-      const time = birth.timeOfBirth ? birth.timeOfBirth.substring(0, 5) : 'не указано';
-      container.innerHTML = '';
-      container.appendChild(createRow('Имя', currentProfile.name));
-      container.appendChild(createRow('Дата', date));
-      container.appendChild(createRow('Время', time));
-      container.appendChild(createRow('Город', birth.city));
-      container.appendChild(createRow('Часовой пояс', birth.timeZone));
-    }
-
-    function createRow(label, value) {
-      const row = document.createElement('div');
-      row.className = 'row';
-      const labelSpan = document.createElement('span');
-      labelSpan.className = 'lbl';
-      labelSpan.textContent = label;
-      const valueSpan = document.createElement('span');
-      valueSpan.className = 'val';
-      valueSpan.textContent = value;
-      row.appendChild(labelSpan);
-      row.appendChild(valueSpan);
-      return row;
-    }
-
-    function formatDate(isoDate) {
-      if (!isoDate) {
-        return '';
-      }
-      const parts = isoDate.split('-');
-      return parts[2] + '.' + parts[1] + '.' + parts[0];
-    }
-
-    async function loadNatalProfile() {
-      try {
-        const response = await apiFetch('/api/astrology/me/natal-profile');
-        if (response.status === 404) {
-          renderPlanets(null);
-          renderBars(null);
-          return;
-        }
-        const natal = await readJson(response);
-        renderPlanets(natal);
-        renderBars(natal);
-        const sun = natal.sun ? signName(natal.sun.sign) : '';
-        document.getElementById('chartTitle').textContent = sun ? 'Солнце в ' + sun : '';
-      } catch (error) {
-        showMessage(error.message);
-      }
-    }
-
-    function renderPlanets(natal) {
-      const container = document.getElementById('planets');
-      container.innerHTML = '';
-      if (!natal) {
-        return;
-      }
-      ['sun', 'moon', 'ascendant', 'venus', 'mars'].forEach((key) => {
-        const planet = natal[key];
-        if (!planet) {
-          return;
-        }
-        const card = document.createElement('div');
-        card.className = 'planet';
-        const name = document.createElement('div');
-        name.className = 'name';
-        name.textContent = PLANET_NAMES[key];
-        const value = document.createElement('div');
-        value.className = 'value';
-        value.textContent = signName(planet.sign);
-        value.style.color = ELEMENT_COLORS[planet.element] || '#F8FAFC';
-        card.appendChild(name);
-        card.appendChild(value);
-        container.appendChild(card);
-      });
-    }
-
-    function renderBars(natal) {
-      const container = document.getElementById('bars');
-      container.innerHTML = '';
-      const percents = natal
-        ? { Fire: natal.firePercent, Water: natal.waterPercent, Air: natal.airPercent, Earth: natal.earthPercent }
-        : { Fire: 0, Water: 0, Air: 0, Earth: 0 };
-
-      ['Fire', 'Water', 'Air', 'Earth'].forEach((element) => {
-        const row = document.createElement('div');
-        row.className = 'bar-row';
-
-        const label = document.createElement('span');
-        label.className = 'muted';
-        label.textContent = ELEMENT_NAMES[element];
-
-        const bar = document.createElement('div');
-        bar.className = 'bar';
-        const fill = document.createElement('span');
-        fill.style.width = (percents[element] || 0) + '%';
-        fill.style.background = ELEMENT_COLORS[element];
-        bar.appendChild(fill);
-
-        row.appendChild(label);
-        row.appendChild(bar);
-        container.appendChild(row);
-      });
-    }
-
-    async function loadChart() {
-      const image = document.getElementById('chartImage');
-      const empty = document.getElementById('chartEmpty');
-      try {
-        const response = await apiFetch('/api/astrology/me/chart');
-        if (!response.ok) {
-          image.classList.add('hidden');
-          empty.classList.remove('hidden');
-          return;
-        }
-        const blob = await response.blob();
-        if (image.dataset.url) {
-          URL.revokeObjectURL(image.dataset.url);
-        }
-        const url = URL.createObjectURL(blob);
-        image.dataset.url = url;
-        image.src = url;
-        image.classList.remove('hidden');
-        empty.classList.add('hidden');
-      } catch (error) {
-        showMessage(error.message);
-      }
-    }
-
-    async function loadPhotos() {
-      try {
-        const response = await apiFetch('/api/profiles/me/photos');
-        if (response.status === 404) {
-          renderPhotos([]);
-          return;
-        }
-        const photos = await readJson(response);
-        renderPhotos(photos);
-      } catch (error) {
-        showMessage(error.message);
-      }
-    }
-
-    function renderPhotos(photos) {
-      const container = document.getElementById('photos');
-      container.innerHTML = '';
-      photos.forEach((photo) => {
-        const img = document.createElement('img');
-        img.src = photo.url;
-        img.alt = 'Фото профиля';
-        container.appendChild(img);
-      });
-    }
-
-    function uploadPhoto(file) {
-      const formData = new FormData();
-      formData.append('file', file);
-      apiFetch('/api/profiles/me/photos', { method: 'POST', body: formData })
-        .then(readJson)
-        .then(loadPhotos)
-        .catch((error) => showMessage(error.message));
-    }
-
-    function openEditForm() {
-      const birth = currentProfile ? currentProfile.birthData : null;
-      document.getElementById('editName').value = currentProfile ? currentProfile.name : '';
-      document.getElementById('editDate').value = birth ? birth.dateOfBirth : '';
-      document.getElementById('editTime').value = birth && birth.timeOfBirth ? birth.timeOfBirth.substring(0, 5) : '';
-      document.getElementById('editCity').value = birth ? birth.city : '';
-      document.getElementById('editTimeZone').value = birth ? birth.timeZone : '';
-      document.getElementById('editHideTime').checked = birth ? birth.hideBirthTime : false;
-      document.getElementById('editForm').classList.remove('hidden');
-    }
-
-    function closeEditForm() {
-      document.getElementById('editForm').classList.add('hidden');
-    }
-
-    function saveProfile(event) {
-      event.preventDefault();
-      showMessage('');
-      const time = document.getElementById('editTime').value;
-      const body = {
-        name: document.getElementById('editName').value,
-        dateOfBirth: document.getElementById('editDate').value,
-        timeOfBirth: time ? time + ':00' : null,
-        city: document.getElementById('editCity').value,
-        timeZone: document.getElementById('editTimeZone').value,
-        hideBirthTime: document.getElementById('editHideTime').checked
-      };
-      apiFetch('/api/profiles/me', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      })
-        .then(readJson)
-        .then((profile) => {
-          currentProfile = profile;
-          renderBirth();
-          closeEditForm();
-          loadNatalProfile();
-          loadChart();
-        })
-        .catch((error) => showMessage(error.message));
-    }
-
-    authButton.addEventListener('click', () => {
-      if (getToken()) {
-        logout();
-      } else {
-        loginSection.classList.remove('hidden');
-      }
-    });
-
-    document.getElementById('loginForm').addEventListener('submit', onLogin);
-    document.getElementById('addPhotoButton').addEventListener('click', () => {
-      document.getElementById('photoInput').click();
-    });
-    document.getElementById('photoInput').addEventListener('change', (event) => {
-      const file = event.target.files[0];
-      if (file) {
-        uploadPhoto(file);
-      }
-      event.target.value = '';
-    });
-    document.getElementById('editButton').addEventListener('click', openEditForm);
-    document.getElementById('cancelEditButton').addEventListener('click', closeEditForm);
-    document.getElementById('editForm').addEventListener('submit', saveProfile);
-
-    if (getToken()) {
-      authButton.textContent = 'Выйти';
-      loginSection.classList.add('hidden');
-      profileContent.classList.remove('hidden');
-      loadAll();
-    } else {
-      loginSection.classList.remove('hidden');
-    }
-  </script>
+  <script src="js/main.js" defer></script>
 </body>
 </html>
