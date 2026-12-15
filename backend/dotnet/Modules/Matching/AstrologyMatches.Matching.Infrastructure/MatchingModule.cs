@@ -1,6 +1,7 @@
 using AstrologyMatches.Matching.Application;
 using AstrologyMatches.Matching.Application.Contracts;
 using AstrologyMatches.Matching.Application.Services;
+using AstrologyMatches.Matching.Infrastructure.BackgroundJobs;
 using AstrologyMatches.Matching.Infrastructure.Contracts;
 using AstrologyMatches.Matching.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,7 @@ namespace AstrologyMatches.Matching.Infrastructure;
 public static class MatchingModule
 {
     /// <summary>
-    /// Регистрирует всё, что нужно модулю Matching: DbContext, сервисы и маппинг.
+    /// Регистрирует всё, что нужно модулю Matching: DbContext, сервисы, фоновую рассылку рекомендаций и маппинг.
     /// </summary>
     public static IServiceCollection AddMatchingModule(this IServiceCollection services, IConfiguration configuration)
     {
@@ -28,6 +29,8 @@ public static class MatchingModule
 
         services.AddScoped<IMatchingService, MatchingService>();
         services.AddScoped<IMatchingModuleApi, MatchingModuleApi>();
+        services.AddScoped<IDateRecommendationService, DateRecommendationService>();
+        services.AddHostedService<DateRecommendationJob>();
 
         services.AddAutoMapper(config => config.AddProfile<MatchingMappingProfile>());
 

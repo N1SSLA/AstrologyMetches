@@ -45,4 +45,18 @@ public class AstrologyModuleApi : IAstrologyModuleApi
                 .ToList()
         };
     }
+
+    public Task<IReadOnlyList<DateRecommendationContract>> GetDateRecommendationsAsync(
+        Guid userAId,
+        Guid userBId,
+        DateOnly fromDate,
+        int days,
+        CancellationToken cancellationToken)
+    {
+        // Расчёт делает AstroService (ASVC-5), но формат его эндпоинта ещё не согласован с владельцем сервиса.
+        // Пока возвращаем «хороших дней нет», чтобы рассылка работала и ничего не отправляла.
+        // Когда контракт появится: метод в IAstroServiceClient + вызов здесь через данные рождения обоих
+        IReadOnlyList<DateRecommendationContract> noRecommendations = Array.Empty<DateRecommendationContract>();
+        return Task.FromResult(noRecommendations);
+    }
 }

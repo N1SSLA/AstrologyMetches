@@ -12,4 +12,15 @@ public interface IAstrologyModuleApi
         Guid userAId,
         Guid userBId,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Благоприятные дни для свидания пары в периоде [fromDate, fromDate + days), лучшие сверху.
+    /// Пустой список — хороших дней нет.
+    /// </summary>
+    Task<IReadOnlyList<DateRecommendationContract>> GetDateRecommendationsAsync(
+        Guid userAId,
+        Guid userBId,
+        DateOnly fromDate,
+        int days,
+        CancellationToken cancellationToken);
 }
