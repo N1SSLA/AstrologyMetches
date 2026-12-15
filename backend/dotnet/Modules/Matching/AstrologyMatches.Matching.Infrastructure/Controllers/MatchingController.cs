@@ -27,7 +27,7 @@ public class MatchingController : ControllerBase
     /// </summary>
     [HttpGet("candidates")]
     [ProducesResponseType(typeof(IReadOnlyList<CandidateDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IReadOnlyList<CandidateDto>>> GetCandidatesAsync(
         CancellationToken cancellationToken)
@@ -43,7 +43,7 @@ public class MatchingController : ControllerBase
     /// </summary>
     [HttpPost("swipes")]
     [ProducesResponseType(typeof(SwipeResultDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SwipeResultDto>> SwipeAsync(

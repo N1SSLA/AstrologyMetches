@@ -123,30 +123,90 @@ tests/AstrologyMatches.<Модуль>.Tests
 
 AstroService запускается отдельно (по умолчанию `http://127.0.0.1:8000`), его адрес задаётся в `AstroService:BaseUrl` (`appsettings.json`). В Docker Compose адрес `http://astro:8000` и AstroService поднимается автоматически.
 
-## Чат (SignalR) для фронта
+## API для фронта
 
-Хаб: `/hubs/chat`, только с JWT. WebSocket не передаёт заголовок `Authorization`, поэтому токен передаётся в query: клиент `@microsoft/signalr` делает это сам, если задать `accessTokenFactory`.
+Полный список эндпоинтов и DTO — в Swagger: http://localhost:5198/swagger (только в Development). JSON в camelCase, даты — строки ISO 8601 в UTC (`2026-12-15T14:49:50Z`), Id — GUID строкой. Перечисления (тип уведомления, решение свайпа) — строки, а не числа.
+
+### Авторизация
+
+1. `POST api/users/register` или `POST api/users/login` с `{ "email", "password" }` → `{ userId, accessToken, expiresAt }`.
+2. Во всех остальных запросах — заголовок `Authorization: Bearer <accessToken>`.
+3. Токен живёт 60 минут (`Jwt:LifetimeMinutes`), refresh-токена нет. Ответ `401` значит, что токена нет или он истёк: нужно войти заново.
+4. В SignalR токен передаётся не заголовком, а в query `access_token` (только для `/hubs/...`). Клиент `@microsoft/signalr` делает это сам, если задать `accessTokenFactory`.
+
+### Ошибки
+
+Все ошибки приходят в формате `ProblemDetails` (`Content-Type: application/problem+json`):
+
+```json
+{ "title": "Не найдено", "status": 404, "detail": "Профиль не найден. Заполните профиль.", "instance": "/api/profiles/me" }
+```
+
+- `detail` — текст для пользователя, его можно показывать как есть.
+- `400` при неверных полях запроса (DataAnnotations) приходит как `ValidationProblemDetails`: вместо `detail` — `errors` по полям, например `{ "errors": { "Email": ["The Email field is required."] } }`. Если у атрибута в DTO не задан `ErrorMessage`, текст стандартный, на английском — для пользователя его лучше заменить своим по имени поля.
+- Коды: `400` — неверные данные, `401` — нет или истёк токен, `403` — нет доступа (чужой чат), `404` — не найдено (в том числе чужое уведомление), `409` — конфликт (email занят), `500` — ошибка сервера, `detail` у неё общий, без подробностей.
+
+### Фото
+
+- Загрузка — `POST api/profiles/me/photos`, `multipart/form-data`, поле `file`. Форматы JPEG, PNG, WebP, до 5 МБ, не больше 6 фото.
+- В ответах фото есть поле `url` — временная ссылка в MinIO, живёт 60 минут. Когда картинка перестала грузиться, запросите список фото заново (`GET api/profiles/me/photos` или `GET api/profiles/{profileId}/photos`).
+
+### Чат
+
+REST (`api/chat`), ключ чата — `matchId` (он есть сразу после мэтча, сам чат создаётся с первым сообщением):
+
+| Запрос | Ответ |
+|---|---|
+| `GET api/chat/chats` | список `ChatListItemDto`: собеседник, последнее сообщение, `unreadCount`, `lastActivityAt`; свежие сверху |
+| `GET api/chat/chats/{matchId}/messages?before=&limit=50` | страница `MessageDto` по возрастанию времени; следующая (более старая) страница — с `before` = `sentAt` первого сообщения |
+| `POST api/chat/chats/{matchId}/read` | `204`, сообщения собеседника отмечены прочитанными |
+
+SignalR: хаб `/hubs/chat`.
 
 | Вызов клиента | Что делает |
 |---|---|
-| `JoinChatAsync(matchId)` | войти в чат мэтча при открытии экрана, чтобы получать новые сообщения |
+| `JoinChatAsync(matchId)` | войти в чат при открытии экрана, чтобы получать новые сообщения |
 | `LeaveChatAsync(matchId)` | выйти из чата при закрытии экрана |
-| `SendMessageAsync(matchId, body)` | сохранить сообщение и разослать участникам |
+| `SendMessageAsync(matchId, body)` | сохранить сообщение (до 2000 символов) и разослать участникам |
 
 | Событие сервера | Данные |
 |---|---|
 | `MessageReceived` | `MessageDto` (`id`, `chatId`, `senderId`, `body`, `sentAt`, `readAt`) |
 
-Ошибки (нет доступа к чату, пустое сообщение) приходят клиенту как ошибка вызова с понятным текстом. После переподключения (`onreconnected`) клиент снова вызывает `JoinChatAsync`.
+- Ошибка вызова (нет доступа, пустое сообщение) приходит как ошибка `invoke` с текстом вида `… HubException: Сообщение не может быть пустым.` Показывать пользователю стоит часть после `HubException: `.
+- После переподключения (`withAutomaticReconnect` → `onreconnected`) снова вызовите `JoinChatAsync`: группы чата при обрыве теряются.
+- После размэтча писать и читать чат нельзя (403 / ошибка хаба), из списка он пропадает. Отдельного события о закрытии чата пока нет.
 
-REST (`api/chat`): `GET chats` — список чатов, `GET chats/{matchId}/messages?before=&limit=50` — история, `POST chats/{matchId}/read` — отметить прочитанным.
+### Уведомления
 
-## Уведомления (SignalR) для фронта
+REST (`api/notifications`):
 
-Хаб: `/hubs/notifications`, только с JWT (токен так же, через `accessTokenFactory`). Методов у хаба нет: клиент подключается и слушает.
+| Запрос | Ответ |
+|---|---|
+| `GET api/notifications?page=1&pageSize=20` | `{ items: NotificationDto[], totalCount, page, pageSize }`, новые сверху; `pageSize` до 50 |
+| `GET api/notifications/unread-count` | `{ count }` |
+| `POST api/notifications/{id}/read` | `204`; чужое или несуществующее — `404` |
+| `POST api/notifications/read-all` | `204` |
+
+`NotificationDto`: `id`, `type` (`NewMatch`, `NewMessage`, `DateRecommendation`), `title`, `body`, `actorId`, `matchId`, `createdAt`, `isRead`.
+
+SignalR: хаб `/hubs/notifications`, методов нет, клиент только слушает.
 
 | Событие сервера | Данные |
 |---|---|
-| `NotificationReceived` | `NotificationDto` (`id`, `type`, `title`, `body`, `actorId`, `matchId`, `createdAt`, `isRead`) |
+| `NotificationReceived` | `NotificationDto` |
 
-Событие приходит всем открытым вкладкам получателя сразу после сохранения уведомления. Если пользователь не в сети, уведомление всё равно есть в `GET api/notifications`. Чтобы не потерять уведомления за время обрыва, после переподключения (`onreconnected`) запросите заново `GET api/notifications/unread-count`.
+- Событие приходит во все открытые вкладки получателя сразу после сохранения уведомления. Если пользователь не в сети, уведомление всё равно есть в `GET api/notifications`.
+- Пока у пользователя есть непрочитанное уведомление о сообщениях в чате, новые по этому чату не создаются: одно уведомление на пачку сообщений.
+- После переподключения запросите заново `GET api/notifications/unread-count`, чтобы не потерять уведомления за время обрыва.
+
+### CORS
+
+В Development API разрешает запросы с любого адреса (`AllowAnyOrigin`), но без cookies. SignalR в браузере по умолчанию шлёт запросы с `withCredentials`, и браузер такой ответ отклонит, поэтому при создании подключения укажите `withCredentials: false`:
+
+```ts
+new HubConnectionBuilder()
+  .withUrl(`${apiUrl}/hubs/chat`, { accessTokenFactory: () => token, withCredentials: false })
+  .withAutomaticReconnect()
+  .build();
+```
