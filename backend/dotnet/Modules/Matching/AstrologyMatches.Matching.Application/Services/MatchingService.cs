@@ -153,6 +153,12 @@ public class MatchingService : IMatchingService
             item => item.UserAId == firstId && item.UserBId == secondId,
             cancellationToken);
 
+        if (match != null && !match.IsActive)
+        {
+            // После размэтча пара не сматчивается снова, даже если оба опять лайкнули друг друга
+            return new SwipeResultDto { IsMatch = false };
+        }
+
         if (match == null)
         {
             match = new Match(firstId, secondId, now);
@@ -176,7 +182,8 @@ public class MatchingService : IMatchingService
         CancellationToken cancellationToken)
     {
         List<Match> matches = await _dbContext.Matches
-            .Where(match => match.UserAId == userId || match.UserBId == userId)
+            .Where(match => (match.UserAId == userId || match.UserBId == userId)
+                && match.Status == MatchStatus.Active)
             .OrderByDescending(match => match.CreatedAt)
             .ToListAsync(cancellationToken);
 
@@ -221,6 +228,24 @@ public class MatchingService : IMatchingService
         }
 
         return result;
+    }
+
+    public async Task UnmatchAsync(Guid userId, Guid matchId, CancellationToken cancellationToken)
+    {
+        // Ищем сразу по участнику: на чужой мэтч отвечаем так же, как на несуществующий
+        Match? match = await _dbContext.Matches.FirstOrDefaultAsync(
+            item => item.Id == matchId && (item.UserAId == userId || item.UserBId == userId),
+            cancellationToken);
+
+        if (match == null)
+        {
+            throw new NotFoundException("Мэтч не найден.");
+        }
+
+        match.Unmatch(userId);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Мэтч {MatchId} разорван пользователем {UserId}", match.Id, userId);
     }
 
     private async Task<MatchDto> BuildMatchDtoAsync(

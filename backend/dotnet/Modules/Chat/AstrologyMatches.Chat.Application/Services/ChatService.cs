@@ -1,3 +1,4 @@
+using AstrologyMatches.Astrology.Application.Contracts;
 using AstrologyMatches.Chat.Application.Dtos;
 using AstrologyMatches.Chat.Domain;
 using AstrologyMatches.Matching.Application.Contracts;
@@ -20,6 +21,7 @@ public class ChatService : IChatService
     private readonly IChatDbContext _dbContext;
     private readonly IMatchingModuleApi _matchingApi;
     private readonly IProfilesModuleApi _profilesApi;
+    private readonly IAstrologyModuleApi _astrologyApi;
     private readonly INotificationsModuleApi _notificationsApi;
     private readonly IMapper _mapper;
     private readonly ILogger<ChatService> _logger;
@@ -28,6 +30,7 @@ public class ChatService : IChatService
         IChatDbContext dbContext,
         IMatchingModuleApi matchingApi,
         IProfilesModuleApi profilesApi,
+        IAstrologyModuleApi astrologyApi,
         INotificationsModuleApi notificationsApi,
         IMapper mapper,
         ILogger<ChatService> logger)
@@ -35,6 +38,7 @@ public class ChatService : IChatService
         _dbContext = dbContext;
         _matchingApi = matchingApi;
         _profilesApi = profilesApi;
+        _astrologyApi = astrologyApi;
         _notificationsApi = notificationsApi;
         _mapper = mapper;
         _logger = logger;
@@ -43,6 +47,17 @@ public class ChatService : IChatService
     public async Task EnsureCanAccessAsync(Guid userId, Guid matchId, CancellationToken cancellationToken)
     {
         await GetActiveMatchAsync(userId, matchId, cancellationToken);
+    }
+
+    public async Task<bool> IsChatClosedAsync(Guid userId, Guid matchId, CancellationToken cancellationToken)
+    {
+        MatchInfo? match = await _matchingApi.GetMatchAsync(matchId, userId, cancellationToken);
+        if (match == null)
+        {
+            throw new ForbiddenException("Нет доступа к этому чату.");
+        }
+
+        return !match.IsActive;
     }
 
     public async Task<MessageDto> SendMessageAsync(Guid userId, Guid matchId, string? body, CancellationToken cancellationToken)
@@ -102,6 +117,8 @@ public class ChatService : IChatService
         List<Guid> partnerIds = matches.Select(m => m.PartnerUserId).ToList();
         IReadOnlyList<CandidateCardContract> partnerCards =
             await _profilesApi.GetCandidateCardsAsync(partnerIds, cancellationToken);
+        IReadOnlyDictionary<Guid, int> compatibilityPercents =
+            await _astrologyApi.GetSavedCompatibilityPercentsAsync(userId, partnerIds, cancellationToken);
 
         var items = new List<ChatListItemDto>();
         foreach (MatchInfo match in matches)
@@ -110,12 +127,17 @@ public class ChatService : IChatService
             Message? lastMessage = chat == null ? null : lastMessages.FirstOrDefault(m => m.ChatId == chat.Id);
             int unreadCount = chat == null ? 0 : unreadCounts.FirstOrDefault(u => u.ChatId == chat.Id)?.Count ?? 0;
             CandidateCardContract? partner = partnerCards.FirstOrDefault(p => p.UserId == match.PartnerUserId);
+            int? compatibilityPercent = compatibilityPercents.TryGetValue(match.PartnerUserId, out int percent)
+                ? percent
+                : null;
 
             items.Add(new ChatListItemDto(
                 match.MatchId,
                 match.PartnerUserId,
+                partner?.ProfileId,
                 partner?.Name,
                 partner?.MainPhotoUrl,
+                compatibilityPercent,
                 lastMessage == null ? null : _mapper.Map<MessageDto>(lastMessage),
                 unreadCount,
                 lastMessage?.SentAt ?? match.CreatedAt));

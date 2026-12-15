@@ -14,6 +14,11 @@ public interface IChatService
     Task EnsureCanAccessAsync(Guid userId, Guid matchId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// true, если мэтч уже разорван и чат закрыт. Спрашивать может только участник мэтча, иначе ForbiddenException.
+    /// </summary>
+    Task<bool> IsChatClosedAsync(Guid userId, Guid matchId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Сохраняет сообщение (при первом сообщении создаёт чат) и уведомляет собеседника.
     /// </summary>
     Task<MessageDto> SendMessageAsync(Guid userId, Guid matchId, string? body, CancellationToken cancellationToken);

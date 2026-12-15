@@ -1,6 +1,8 @@
+using AstrologyMatches.Astrology.Application;
 using AstrologyMatches.Astrology.Application.Contracts;
 using AstrologyMatches.Astrology.Application.Dtos;
 using AstrologyMatches.Astrology.Application.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace AstrologyMatches.Astrology.Infrastructure;
 
@@ -10,10 +12,12 @@ namespace AstrologyMatches.Astrology.Infrastructure;
 public class AstrologyModuleApi : IAstrologyModuleApi
 {
     private readonly IAstrologyService _astrologyService;
+    private readonly IAstrologyDbContext _dbContext;
 
-    public AstrologyModuleApi(IAstrologyService astrologyService)
+    public AstrologyModuleApi(IAstrologyService astrologyService, IAstrologyDbContext dbContext)
     {
         _astrologyService = astrologyService;
+        _dbContext = dbContext;
     }
 
     public async Task<CompatibilityContract> GetCompatibilityAsync(
@@ -58,5 +62,26 @@ public class AstrologyModuleApi : IAstrologyModuleApi
         // Когда контракт появится: метод в IAstroServiceClient + вызов здесь через данные рождения обоих
         IReadOnlyList<DateRecommendationContract> noRecommendations = Array.Empty<DateRecommendationContract>();
         return Task.FromResult(noRecommendations);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> GetSavedCompatibilityPercentsAsync(
+        Guid userId,
+        IReadOnlyCollection<Guid> partnerUserIds,
+        CancellationToken cancellationToken)
+    {
+        // Отчёт хранится один на пару, а пользователь может быть в нём и первым, и вторым
+        var savedScores = await _dbContext.CompatibilityReports
+            .AsNoTracking()
+            .Where(r => (r.UserAId == userId && partnerUserIds.Contains(r.UserBId))
+                || (r.UserBId == userId && partnerUserIds.Contains(r.UserAId)))
+            .Where(r => r.Score != null)
+            .Select(r => new
+            {
+                PartnerUserId = r.UserAId == userId ? r.UserBId : r.UserAId,
+                MatchPercent = r.Score!.MatchPercent
+            })
+            .ToListAsync(cancellationToken);
+
+        return savedScores.ToDictionary(s => s.PartnerUserId, s => s.MatchPercent);
     }
 }

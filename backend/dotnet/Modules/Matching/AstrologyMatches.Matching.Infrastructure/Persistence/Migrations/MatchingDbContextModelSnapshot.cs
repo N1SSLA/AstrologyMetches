@@ -33,6 +33,16 @@ namespace AstrologyMatches.Matching.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("UnmatchedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unmatched_by");
+
                     b.Property<Guid>("UserAId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_a_id");

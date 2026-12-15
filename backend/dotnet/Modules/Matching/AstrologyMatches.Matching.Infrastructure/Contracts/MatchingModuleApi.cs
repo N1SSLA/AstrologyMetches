@@ -10,10 +10,6 @@ namespace AstrologyMatches.Matching.Infrastructure.Contracts;
 /// </summary>
 public class MatchingModuleApi : IMatchingModuleApi
 {
-    // Размэтча (MATCH-5) пока нет, поэтому каждый существующий мэтч активен.
-    // Когда у Match появится статус, IsActive нужно брать из него и фильтровать неактивные.
-    private const bool IsActive = true;
-
     private readonly IMatchingDbContext _dbContext;
 
     public MatchingModuleApi(IMatchingDbContext dbContext)
@@ -31,7 +27,7 @@ public class MatchingModuleApi : IMatchingModuleApi
     {
         List<Match> matches = await _dbContext.Matches
             .AsNoTracking()
-            .Where(m => m.UserAId == userId || m.UserBId == userId)
+            .Where(m => (m.UserAId == userId || m.UserBId == userId) && m.Status == MatchStatus.Active)
             .ToListAsync(cancellationToken);
 
         return matches
@@ -53,6 +49,6 @@ public class MatchingModuleApi : IMatchingModuleApi
     private static MatchInfo ToMatchInfo(Match match, Guid userId)
     {
         Guid partnerUserId = match.UserAId == userId ? match.UserBId : match.UserAId;
-        return new MatchInfo(match.Id, partnerUserId, IsActive, match.CreatedAt);
+        return new MatchInfo(match.Id, partnerUserId, match.IsActive, match.CreatedAt);
     }
 }

@@ -1,3 +1,4 @@
+using AstrologyMatches.Astrology.Application.Contracts;
 using AstrologyMatches.Chat.Application;
 using AstrologyMatches.Chat.Application.Dtos;
 using AstrologyMatches.Chat.Application.Services;
@@ -27,6 +28,7 @@ public class ChatServiceTests
     // Каждый тест получает свою пустую БД в памяти, поэтому тесты не влияют друг на друга
     private readonly ChatDbContext _dbContext;
     private readonly Mock<INotificationsModuleApi> _notificationsApi = new();
+    private readonly Guid _partnerProfileId = Guid.NewGuid();
     private readonly ChatService _service;
 
     public ChatServiceTests()
@@ -54,8 +56,14 @@ public class ChatServiceTests
             .Setup(api => api.GetCandidateCardsAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<CandidateCardContract>
             {
-                new() { UserId = _partnerId, Name = "Анна", MainPhotoUrl = "http://photo" }
+                new() { UserId = _partnerId, ProfileId = _partnerProfileId, Name = "Анна", MainPhotoUrl = "http://photo" }
             });
+
+        // Совместимость посчитана только с основным партнёром; для остальных пар её ещё нет
+        var astrologyApi = new Mock<IAstrologyModuleApi>();
+        astrologyApi
+            .Setup(api => api.GetSavedCompatibilityPercentsAsync(_userId, It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, int> { [_partnerId] = 87 });
 
         var mapperConfiguration = new MapperConfiguration(
             config => config.AddProfile<ChatMappingProfile>(), NullLoggerFactory.Instance);
@@ -64,6 +72,7 @@ public class ChatServiceTests
             _dbContext,
             matchingApi.Object,
             profilesApi.Object,
+            astrologyApi.Object,
             _notificationsApi.Object,
             mapperConfiguration.CreateMapper(),
             NullLogger<ChatService>.Instance);
@@ -144,6 +153,8 @@ public class ChatServiceTests
         Assert.Equal(_matchId, chat.MatchId);
         Assert.Equal(_partnerId, chat.PartnerUserId);
         Assert.Equal("Анна", chat.PartnerName);
+        Assert.Equal(_partnerProfileId, chat.PartnerProfileId);
+        Assert.Equal(87, chat.CompatibilityPercent);
         Assert.Null(chat.LastMessage);
         Assert.Equal(0, chat.UnreadCount);
         Assert.Equal(_matchCreatedAt, chat.LastActivityAt);
@@ -233,6 +244,47 @@ public class ChatServiceTests
 
         Assert.Null(myMessage.ReadAt);
         Assert.NotNull(partnerMessage.ReadAt);
+    }
+
+    [Fact]
+    public async Task GetChatsAsync_CompatibilityNotCalculated_PercentIsNull()
+    {
+        Guid otherMatchId = Guid.NewGuid();
+        AddMatch(_userId, new MatchInfo(otherMatchId, Guid.NewGuid(), IsActive: true, _matchCreatedAt));
+
+        IReadOnlyList<ChatListItemDto> chats = await _service.GetChatsAsync(_userId, CancellationToken.None);
+
+        Assert.Null(chats.Single(c => c.MatchId == otherMatchId).CompatibilityPercent);
+    }
+
+    [Fact]
+    public async Task GetMessagesAsync_AfterUnmatch_ThrowsForbiddenException()
+    {
+        MakeMatchInactive();
+
+        await Assert.ThrowsAsync<ForbiddenException>(
+            () => _service.GetMessagesAsync(_userId, _matchId, null, 50, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task IsChatClosedAsync_ActiveMatch_ReturnsFalse()
+    {
+        Assert.False(await _service.IsChatClosedAsync(_userId, _matchId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task IsChatClosedAsync_AfterUnmatch_ReturnsTrue()
+    {
+        MakeMatchInactive();
+
+        Assert.True(await _service.IsChatClosedAsync(_userId, _matchId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task IsChatClosedAsync_NotParticipant_ThrowsForbiddenException()
+    {
+        await Assert.ThrowsAsync<ForbiddenException>(
+            () => _service.IsChatClosedAsync(Guid.NewGuid(), _matchId, CancellationToken.None));
     }
 
     private void AddMatch(Guid userId, MatchInfo match)

@@ -39,9 +39,10 @@ public class DateRecommendationService : IDateRecommendationService
         while (true)
         {
             // Мэтчей может быть много, поэтому идём пачками, а не грузим всю таблицу сразу.
-            // Размэтча пока нет (MATCH-5), поэтому берём все мэтчи; когда появится статус — фильтровать по активным
+            // Размэтченным парам рекомендации не шлём
             List<Match> matches = await _dbContext.Matches
                 .AsNoTracking()
+                .Where(m => m.Status == MatchStatus.Active)
                 .OrderBy(m => m.CreatedAt)
                 .ThenBy(m => m.Id)
                 .Skip(skip)

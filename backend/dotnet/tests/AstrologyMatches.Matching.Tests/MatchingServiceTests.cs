@@ -4,6 +4,7 @@ using AstrologyMatches.Matching.Application.Services;
 using AstrologyMatches.Matching.Domain;
 using AstrologyMatches.Matching.Infrastructure.Persistence;
 using AstrologyMatches.Profiles.Application.Contracts;
+using AstrologyMatches.Shared.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -113,5 +114,54 @@ public class MatchingServiceTests
         Assert.Equal(_targetUserId, match.UserId);
         Assert.Equal("Анна", match.Name);
         Assert.Equal(88, match.MatchPercent);
+    }
+
+    [Fact]
+    public async Task UnmatchAsync_Participant_MatchDisappearsFromList()
+    {
+        AstrologyMatches.Matching.Domain.Match match = await AddMatchWithTargetAsync();
+
+        await _service.UnmatchAsync(_userId, match.Id, CancellationToken.None);
+
+        Assert.Equal(MatchStatus.Unmatched, match.Status);
+        Assert.Empty(await _service.GetMatchesAsync(_userId, CancellationToken.None));
+        Assert.Empty(await _service.GetMatchesAsync(_targetUserId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task UnmatchAsync_ForeignMatch_ThrowsNotFoundException()
+    {
+        AstrologyMatches.Matching.Domain.Match match = await AddMatchWithTargetAsync();
+
+        await Assert.ThrowsAsync<NotFoundException>(
+            () => _service.UnmatchAsync(Guid.NewGuid(), match.Id, CancellationToken.None));
+        Assert.True(match.IsActive);
+    }
+
+    [Fact]
+    public async Task SwipeAsync_LikeAgainAfterUnmatch_DoesNotRematch()
+    {
+        AstrologyMatches.Matching.Domain.Match match = await AddMatchWithTargetAsync();
+        _dbContext.Swipes.Add(new Swipe(_targetUserId, _userId, SwipeDecision.Like, DateTime.UtcNow));
+        await _dbContext.SaveChangesAsync(CancellationToken.None);
+        await _service.UnmatchAsync(_targetUserId, match.Id, CancellationToken.None);
+
+        SwipeResultDto result = await _service.SwipeAsync(
+            _userId,
+            new CreateSwipeRequest { TargetUserId = _targetUserId, Decision = "like" },
+            CancellationToken.None);
+
+        Assert.False(result.IsMatch);
+        Assert.False(match.IsActive);
+    }
+
+    private async Task<AstrologyMatches.Matching.Domain.Match> AddMatchWithTargetAsync()
+    {
+        var firstId = _userId.CompareTo(_targetUserId) <= 0 ? _userId : _targetUserId;
+        var secondId = _userId.CompareTo(_targetUserId) <= 0 ? _targetUserId : _userId;
+        var match = new AstrologyMatches.Matching.Domain.Match(firstId, secondId, DateTime.UtcNow);
+        _dbContext.Matches.Add(match);
+        await _dbContext.SaveChangesAsync(CancellationToken.None);
+        return match;
     }
 }

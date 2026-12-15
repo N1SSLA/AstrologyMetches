@@ -101,6 +101,21 @@ public class DateRecommendationServiceTests
             Times.Exactly(matchCount));
     }
 
+    [Fact]
+    public async Task SendRecommendationsAsync_UnmatchedPair_Skipped()
+    {
+        Match match = await AddMatchAsync();
+        SetupRecommendations(match, new[] { new DateRecommendationContract(new DateOnly(2026, 12, 18), 90, "Хорошо") });
+        match.Unmatch(match.UserAId);
+        await _dbContext.SaveChangesAsync();
+
+        await _service.SendRecommendationsAsync(_today, CancellationToken.None);
+
+        _astrologyApi.Verify(api => api.GetDateRecommendationsAsync(
+            match.UserAId, match.UserBId, It.IsAny<DateOnly>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        _notificationsApi.Verify(api => api.CreateAsync(It.IsAny<CreateNotificationRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     private async Task<Match> AddMatchAsync()
     {
         var match = new Match(Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow);

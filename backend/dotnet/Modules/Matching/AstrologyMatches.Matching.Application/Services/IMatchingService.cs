@@ -21,7 +21,12 @@ public interface IMatchingService
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Мэтчи текущего пользователя.
+    /// Активные мэтчи текущего пользователя.
     /// </summary>
     Task<IReadOnlyList<MatchDto>> GetMatchesAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Разрывает мэтч: он пропадает у обоих, чат закрывается, повторно сматчиться нельзя.
+    /// </summary>
+    Task UnmatchAsync(Guid userId, Guid matchId, CancellationToken cancellationToken);
 }

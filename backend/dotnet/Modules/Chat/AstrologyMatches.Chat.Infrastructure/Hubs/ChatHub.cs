@@ -9,7 +9,7 @@ namespace AstrologyMatches.Chat.Infrastructure.Hubs;
 
 /// <summary>
 /// Чат в реальном времени (/hubs/chat). Клиент входит в чат мэтча и отправляет сообщения,
-/// а все участники чата получают событие MessageReceived. История — через REST (api/chat).
+/// а все участники чата получают событие MessageReceived. После размэтча — событие ChatClosed. История — через REST (api/chat).
 /// </summary>
 /// <remarks>
 /// ExceptionHandlingMiddleware работает только для HTTP-запросов, а не для вызовов хаба.
@@ -20,6 +20,7 @@ namespace AstrologyMatches.Chat.Infrastructure.Hubs;
 public class ChatHub : Hub
 {
     public const string MessageReceivedEvent = "MessageReceived";
+    public const string ChatClosedEvent = "ChatClosed";
 
     private readonly IChatService _chatService;
 
@@ -73,6 +74,39 @@ public class ChatHub : Hub
         }
 
         await Clients.Group(GetGroupName(matchId)).SendAsync(MessageReceivedEvent, message, Context.ConnectionAborted);
+    }
+
+    /// <summary>
+    /// Клиент вызывает после успешного размэтча (POST api/matching/matches/{matchId}/unmatch),
+    /// чтобы собеседник сразу узнал, что чат закрыт.
+    /// </summary>
+    /// <remarks>
+    /// Matching не может сам сообщить Chat о размэтче: Chat зависит от Matching, обратная ссылка дала бы цикл.
+    /// Поэтому сигнал идёт от клиента, а хаб перепроверяет, что мэтч действительно разорван,
+    /// чтобы событие нельзя было отправить для живого чата.
+    /// </remarks>
+    public async Task CloseChatAsync(Guid matchId)
+    {
+        Guid userId = Context.User!.GetUserId();
+
+        bool isClosed;
+        try
+        {
+            isClosed = await _chatService.IsChatClosedAsync(userId, matchId, Context.ConnectionAborted);
+        }
+        catch (ForbiddenException exception)
+        {
+            throw new HubException(exception.Message);
+        }
+
+        if (!isClosed)
+        {
+            throw new HubException("Мэтч ещё активен: сначала разорвите его.");
+        }
+
+        await Clients.Group(GetGroupName(matchId)).SendAsync(
+            ChatClosedEvent, new ChatClosedDto(matchId), Context.ConnectionAborted);
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, GetGroupName(matchId), Context.ConnectionAborted);
     }
 
     private static string GetGroupName(Guid matchId)

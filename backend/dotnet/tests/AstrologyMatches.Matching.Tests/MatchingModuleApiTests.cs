@@ -57,6 +57,35 @@ public class MatchingModuleApiTests
         Assert.Contains(matches, m => m.PartnerUserId == partnerB);
     }
 
+    [Fact]
+    public async Task IsActiveMatchParticipantAsync_UnmatchedMatch_ReturnsFalse()
+    {
+        Match match = await AddMatchAsync(_userId, Guid.NewGuid());
+        match.Unmatch(_userId);
+        await _dbContext.SaveChangesAsync();
+
+        bool result = await _moduleApi.IsActiveMatchParticipantAsync(match.Id, _userId, CancellationToken.None);
+
+        Assert.False(result);
+        MatchInfo? info = await _moduleApi.GetMatchAsync(match.Id, _userId, CancellationToken.None);
+        Assert.NotNull(info);
+        Assert.False(info!.IsActive);
+    }
+
+    [Fact]
+    public async Task GetActiveMatchesAsync_UnmatchedMatch_NotReturned()
+    {
+        Match unmatched = await AddMatchAsync(_userId, Guid.NewGuid());
+        unmatched.Unmatch(_userId);
+        await AddMatchAsync(_userId, Guid.NewGuid());
+        await _dbContext.SaveChangesAsync();
+
+        IReadOnlyList<MatchInfo> matches = await _moduleApi.GetActiveMatchesAsync(_userId, CancellationToken.None);
+
+        Assert.DoesNotContain(matches, m => m.MatchId == unmatched.Id);
+        Assert.Single(matches);
+    }
+
     private async Task<Match> AddMatchAsync(Guid userAId, Guid userBId)
     {
         var match = new Match(userAId, userBId, DateTime.UtcNow);

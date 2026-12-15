@@ -157,7 +157,7 @@ REST (`api/chat`), ключ чата — `matchId` (он есть сразу п�
 
 | Запрос | Ответ |
 |---|---|
-| `GET api/chat/chats` | список `ChatListItemDto`: собеседник, последнее сообщение, `unreadCount`, `lastActivityAt`; свежие сверху |
+| `GET api/chat/chats` | список `ChatListItemDto`: собеседник (`partnerUserId`, `partnerProfileId`, имя, фото), `compatibilityPercent` (null, если ещё не считали), последнее сообщение, `unreadCount`, `lastActivityAt`; свежие сверху |
 | `GET api/chat/chats/{matchId}/messages?before=&limit=50` | страница `MessageDto` по возрастанию времени; следующая (более старая) страница — с `before` = `sentAt` первого сообщения |
 | `POST api/chat/chats/{matchId}/read` | `204`, сообщения собеседника отмечены прочитанными |
 
@@ -168,14 +168,17 @@ SignalR: хаб `/hubs/chat`.
 | `JoinChatAsync(matchId)` | войти в чат при открытии экрана, чтобы получать новые сообщения |
 | `LeaveChatAsync(matchId)` | выйти из чата при закрытии экрана |
 | `SendMessageAsync(matchId, body)` | сохранить сообщение (до 2000 символов) и разослать участникам |
+| `CloseChatAsync(matchId)` | вызвать после успешного размэтча, чтобы собеседник получил `ChatClosed`; для активного мэтча — ошибка |
 
 | Событие сервера | Данные |
 |---|---|
 | `MessageReceived` | `MessageDto` (`id`, `chatId`, `senderId`, `body`, `sentAt`, `readAt`) |
+| `ChatClosed` | `{ matchId }` — мэтч разорван, чат нужно закрыть |
 
 - Ошибка вызова (нет доступа, пустое сообщение) приходит как ошибка `invoke` с текстом вида `… HubException: Сообщение не может быть пустым.` Показывать пользователю стоит часть после `HubException: `.
 - После переподключения (`withAutomaticReconnect` → `onreconnected`) снова вызовите `JoinChatAsync`: группы чата при обрыве теряются.
-- После размэтча писать и читать чат нельзя (403 / ошибка хаба), из списка он пропадает. Отдельного события о закрытии чата пока нет.
+- Размэтч: `POST api/matching/matches/{matchId}/unmatch` → `204` (повторно — `400`, чужой мэтч — `404`). Затем тот же клиент вызывает в хабе `CloseChatAsync(matchId)`, и все, кто сейчас в этом чате, получают `ChatClosed`.
+- После размэтча чат пропадает из списка у обоих, писать и читать его нельзя (`403` / ошибка хаба), пара больше не появляется в ленте и не сматчится снова.
 
 ### Уведомления
 

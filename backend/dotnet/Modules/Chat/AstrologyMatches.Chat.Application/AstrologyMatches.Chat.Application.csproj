@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AstrologyMatches.Chat.Domain\AstrologyMatches.Chat.Domain.csproj" />
+    <ProjectReference Include="..\..\Astrology\AstrologyMatches.Astrology.Application\AstrologyMatches.Astrology.Application.csproj" />
     <ProjectReference Include="..\..\Matching\AstrologyMatches.Matching.Application\AstrologyMatches.Matching.Application.csproj" />
     <ProjectReference Include="..\..\Notifications\AstrologyMatches.Notifications.Application\AstrologyMatches.Notifications.Application.csproj" />
     <ProjectReference Include="..\..\Profiles\AstrologyMatches.Profiles.Application\AstrologyMatches.Profiles.Application.csproj" />
