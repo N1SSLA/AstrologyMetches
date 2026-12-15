@@ -114,12 +114,17 @@ backend/dotnet/
 - У каждого действия контроллера есть `[ProducesResponseType]` на все возможные коды ответа (200/201/400/404/…).
 - Новый или изменённый эндпоинт после правки должен корректно отображаться в Swagger.
 
-### Чат (SignalR)
+### Чат и уведомления (SignalR)
 
 - Хаб `ChatHub` лежит в `Chat.Infrastructure`. Он тонкий: вызывает `ChatService`, тот сохраняет сообщение в БД, и только после этого хаб рассылает его участникам чата.
-- Хаб доступен только авторизованным (`[Authorize]`). JWT приходит в query-параметре `access_token`: WebSocket не умеет передавать заголовок.
-- Перед отправкой проверяем, что пользователь — участник чата и мэтч активен.
+- Хабы доступны только авторизованным (`[Authorize]`). JWT приходит в query-параметре `access_token`: WebSocket не умеет передавать заголовок. Из query токен читается только для путей `/hubs/...`.
+- У каждого модуля свой хаб (`/hubs/chat`, `/hubs/notifications`), хабы мапятся в Host (`app.MapHub<...>`). Пользователя SignalR находит по claim `sub` (`SubClaimUserIdProvider` в Host), поэтому работает `Clients.User(userId)`.
+- Чат создаётся лениво, с первым сообщением; ключ чата для фронта — `matchId`. Список чатов строится от активных мэтчей из `IMatchingModuleApi`.
+- Перед любым действием с чатом проверяем, что пользователь — участник мэтча и мэтч активен. После размэтча чат скрыт и писать в него нельзя, сообщения остаются в БД.
+- Размэтч живёт в Matching (`status` = `Unmatched`, `unmatched_by`). Matching не вызывает Chat (был бы цикл), поэтому о закрытии чата сообщает клиент: после unmatch он вызывает `CloseChatAsync`, хаб перепроверяет, что мэтч разорван, и шлёт группе `ChatClosed`.
 - История переписки отдаётся обычным REST-запросом, а не через хаб.
+- Уведомления доставляем только внутри приложения: список `api/notifications`, счётчик и событие SignalR. Push в браузер и email не делаем.
+- Рекомендации дней для свидания раз в сутки рассылает фоновая задача модуля Matching (у него есть мэтчи и доступ к Astrology); сами дни считает AstroService.
 
 ## Хранение данных
 
@@ -178,6 +183,10 @@ dotnet user-secrets set "Minio:AccessKey" "<логин MinIO>" --project backend
 dotnet user-secrets set "Minio:SecretKey" "<пароль MinIO>" --project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context UsersDbContext --project backend/dotnet/Modules/Users/AstrologyMatches.Users.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context ProfilesDbContext --project backend/dotnet/Modules/Profiles/AstrologyMatches.Profiles.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
+dotnet ef database update --context AstrologyDbContext --project backend/dotnet/Modules/Astrology/AstrologyMatches.Astrology.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
+dotnet ef database update --context MatchingDbContext --project backend/dotnet/Modules/Matching/AstrologyMatches.Matching.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
+dotnet ef database update --context NotificationsDbContext --project backend/dotnet/Modules/Notifications/AstrologyMatches.Notifications.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
+dotnet ef database update --context ChatDbContext --project backend/dotnet/Modules/Chat/AstrologyMatches.Chat.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet build backend/dotnet
 dotnet test backend/dotnet
 dotnet run --project backend/dotnet/Host/AstrologyMatches.Api --launch-profile http
@@ -199,7 +208,6 @@ Docker-образы указываем только с фиксированно�
 ## Открытые вопросы — не решай сам
 
 Если задача упирается в один из них, предложи 2–3 варианта с плюсами и минусами и дождись решения:
-- push-уведомления;
 - контракт с AstroService (согласуется с его владельцем).
 
 Когда вопрос решён, перенеси решение в соответствующий раздел этого файла.

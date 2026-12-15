@@ -122,6 +122,7 @@ public class ProfilesModuleApi : IProfilesModuleApi
             cards.Add(new CandidateCardContract
             {
                 UserId = profile.UserId,
+                ProfileId = profile.Id,
                 Name = profile.Name,
                 Age = CalculateAge(profile.BirthData?.DateOfBirth),
                 City = profile.BirthData?.City,

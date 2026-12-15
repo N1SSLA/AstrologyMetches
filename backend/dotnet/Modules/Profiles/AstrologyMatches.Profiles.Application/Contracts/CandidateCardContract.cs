@@ -7,6 +7,11 @@ public record CandidateCardContract
 {
     public Guid UserId { get; init; }
 
+    /// <summary>
+    /// Id анкеты: нужен фронту для api/profiles/{profileId}/...
+    /// </summary>
+    public Guid ProfileId { get; init; }
+
     public string Name { get; init; } = string.Empty;
 
     public int? Age { get; init; }

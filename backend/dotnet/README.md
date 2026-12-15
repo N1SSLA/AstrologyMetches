@@ -85,6 +85,8 @@ dotnet ef database update --context UsersDbContext --project backend/dotnet/Modu
 dotnet ef database update --context ProfilesDbContext --project backend/dotnet/Modules/Profiles/AstrologyMatches.Profiles.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context AstrologyDbContext --project backend/dotnet/Modules/Astrology/AstrologyMatches.Astrology.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context MatchingDbContext --project backend/dotnet/Modules/Matching/AstrologyMatches.Matching.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
+dotnet ef database update --context NotificationsDbContext --project backend/dotnet/Modules/Notifications/AstrologyMatches.Notifications.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
+dotnet ef database update --context ChatDbContext --project backend/dotnet/Modules/Chat/AstrologyMatches.Chat.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 ```
 
 Новая миграция:
@@ -114,7 +116,104 @@ Modules/Users/...                регистрация, вход, аккаун�
 Modules/Profiles/...             анкета, данные рождения и фото (api/profiles/me, api/profiles/.../photos)
 Modules/Astrology/...            натальная карта и совместимость через AstroService (api/astrology/...)
 Modules/Matching/...             лента кандидатов, свайпы и мэтчи (api/matching/...)
+Modules/Chat/...                 чаты по мэтчам: список и история (api/chat/...), сообщения через SignalR (/hubs/chat)
+Modules/Notifications/...        уведомления: список, счётчик, прочтение (api/notifications), события через SignalR (/hubs/notifications)
 tests/AstrologyMatches.<Модуль>.Tests
 ```
 
 AstroService запускается отдельно (по умолчанию `http://127.0.0.1:8000`), его адрес задаётся в `AstroService:BaseUrl` (`appsettings.json`). В Docker Compose адрес `http://astro:8000` и AstroService поднимается автоматически.
+
+## API для фронта
+
+Полный список эндпоинтов и DTO — в Swagger: http://localhost:5198/swagger (только в Development). JSON в camelCase, даты — строки ISO 8601 в UTC (`2026-12-15T14:49:50Z`), Id — GUID строкой. Перечисления (тип уведомления, решение свайпа) — строки, а не числа.
+
+### Авторизация
+
+1. `POST api/users/register` или `POST api/users/login` с `{ "email", "password" }` → `{ userId, accessToken, expiresAt }`.
+2. Во всех остальных запросах — заголовок `Authorization: Bearer <accessToken>`.
+3. Токен живёт 60 минут (`Jwt:LifetimeMinutes`), refresh-токена нет. Ответ `401` значит, что токена нет или он истёк: нужно войти заново.
+4. В SignalR токен передаётся не заголовком, а в query `access_token` (только для `/hubs/...`). Клиент `@microsoft/signalr` делает это сам, если задать `accessTokenFactory`.
+
+### Ошибки
+
+Все ошибки приходят в формате `ProblemDetails` (`Content-Type: application/problem+json`):
+
+```json
+{ "title": "Не найдено", "status": 404, "detail": "Профиль не найден. Заполните профиль.", "instance": "/api/profiles/me" }
+```
+
+- `detail` — текст для пользователя, его можно показывать как есть.
+- `400` при неверных полях запроса (DataAnnotations) приходит как `ValidationProblemDetails`: вместо `detail` — `errors` по полям, например `{ "errors": { "Email": ["The Email field is required."] } }`. Если у атрибута в DTO не задан `ErrorMessage`, текст стандартный, на английском — для пользователя его лучше заменить своим по имени поля.
+- Коды: `400` — неверные данные, `401` — нет или истёк токен, `403` — нет доступа (чужой чат), `404` — не найдено (в том числе чужое уведомление), `409` — конфликт (email занят), `500` — ошибка сервера, `detail` у неё общий, без подробностей.
+
+### Фото
+
+- Загрузка — `POST api/profiles/me/photos`, `multipart/form-data`, поле `file`. Форматы JPEG, PNG, WebP, до 5 МБ, не больше 6 фото.
+- В ответах фото есть поле `url` — временная ссылка в MinIO, живёт 60 минут. Когда картинка перестала грузиться, запросите список фото заново (`GET api/profiles/me/photos` или `GET api/profiles/{profileId}/photos`).
+
+### Мэтчи
+
+`GET api/matching/matches` — активные мэтчи. `matchPercent` и `scoreDescription` — совместимость, посчитанная в момент мэтча; если её ещё не считали, `matchPercent` = `null`, а `scoreDescription` пустой. Свежая совместимость пары — `GET api/astrology/compatibility/{userId}` (пересчитывает через AstroService).
+
+### Чат
+
+REST (`api/chat`), ключ чата — `matchId` (он есть сразу после мэтча, сам чат создаётся с первым сообщением):
+
+| Запрос | Ответ |
+|---|---|
+| `GET api/chat/chats` | список `ChatListItemDto`: собеседник (`partnerUserId`, `partnerProfileId`, имя, фото), `compatibilityPercent` (null, если ещё не считали), последнее сообщение, `unreadCount`, `lastActivityAt`; свежие сверху |
+| `GET api/chat/chats/{matchId}/messages?before=&limit=50` | страница `MessageDto` по возрастанию времени; следующая (более старая) страница — с `before` = `sentAt` первого сообщения |
+| `POST api/chat/chats/{matchId}/read` | `204`, сообщения собеседника отмечены прочитанными |
+
+SignalR: хаб `/hubs/chat`.
+
+| Вызов клиента | Что делает |
+|---|---|
+| `JoinChatAsync(matchId)` | войти в чат при открытии экрана, чтобы получать новые сообщения |
+| `LeaveChatAsync(matchId)` | выйти из чата при закрытии экрана |
+| `SendMessageAsync(matchId, body)` | сохранить сообщение (до 2000 символов) и разослать участникам |
+| `CloseChatAsync(matchId)` | вызвать после успешного размэтча, чтобы собеседник получил `ChatClosed`; для активного мэтча — ошибка |
+
+| Событие сервера | Данные |
+|---|---|
+| `MessageReceived` | `MessageDto` (`id`, `chatId`, `senderId`, `body`, `sentAt`, `readAt`) |
+| `ChatClosed` | `{ matchId }` — мэтч разорван, чат нужно закрыть |
+
+- Ошибка вызова (нет доступа, пустое сообщение) приходит как ошибка `invoke` с текстом вида `… HubException: Сообщение не может быть пустым.` Показывать пользователю стоит часть после `HubException: `.
+- После переподключения (`withAutomaticReconnect` → `onreconnected`) снова вызовите `JoinChatAsync`: группы чата при обрыве теряются.
+- Размэтч: `POST api/matching/matches/{matchId}/unmatch` → `204` (повторно — `400`, чужой мэтч — `404`). Затем тот же клиент вызывает в хабе `CloseChatAsync(matchId)`, и все, кто сейчас в этом чате, получают `ChatClosed`.
+- После размэтча чат пропадает из списка у обоих, писать и читать его нельзя (`403` / ошибка хаба), пара больше не появляется в ленте и не сматчится снова.
+
+### Уведомления
+
+REST (`api/notifications`):
+
+| Запрос | Ответ |
+|---|---|
+| `GET api/notifications?page=1&pageSize=20` | `{ items: NotificationDto[], totalCount, page, pageSize }`, новые сверху; `pageSize` до 50 |
+| `GET api/notifications/unread-count` | `{ count }` |
+| `POST api/notifications/{id}/read` | `204`; чужое или несуществующее — `404` |
+| `POST api/notifications/read-all` | `204` |
+
+`NotificationDto`: `id`, `type` (`NewMatch`, `NewMessage`, `DateRecommendation`), `title`, `body`, `actorId`, `matchId`, `createdAt`, `isRead`.
+
+SignalR: хаб `/hubs/notifications`, методов нет, клиент только слушает.
+
+| Событие сервера | Данные |
+|---|---|
+| `NotificationReceived` | `NotificationDto` |
+
+- Событие приходит во все открытые вкладки получателя сразу после сохранения уведомления. Если пользователь не в сети, уведомление всё равно есть в `GET api/notifications`.
+- Пока у пользователя есть непрочитанное уведомление о сообщениях в чате, новые по этому чату не создаются: одно уведомление на пачку сообщений.
+- После переподключения запросите заново `GET api/notifications/unread-count`, чтобы не потерять уведомления за время обрыва.
+
+### CORS
+
+В Development API разрешает запросы с любого адреса (`AllowAnyOrigin`), но без cookies. SignalR в браузере по умолчанию шлёт запросы с `withCredentials`, и браузер такой ответ отклонит, поэтому при создании подключения укажите `withCredentials: false`:
+
+```ts
+new HubConnectionBuilder()
+  .withUrl(`${apiUrl}/hubs/chat`, { accessTokenFactory: () => token, withCredentials: false })
+  .withAutomaticReconnect()
+  .build();
+```

@@ -27,6 +27,7 @@ public class AstrologyController : ControllerBase
     /// </summary>
     [HttpGet("me/natal-profile")]
     [ProducesResponseType(typeof(NatalProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<NatalProfileDto>> GetMyNatalProfileAsync(CancellationToken cancellationToken)
@@ -40,7 +41,7 @@ public class AstrologyController : ControllerBase
     /// </summary>
     [HttpGet("compatibility/{userId:guid}")]
     [ProducesResponseType(typeof(CompatibilityDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CompatibilityDto>> GetCompatibilityAsync(
@@ -60,6 +61,7 @@ public class AstrologyController : ControllerBase
     [HttpGet("me/chart")]
     [Produces("image/svg+xml")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetMyChartAsync(CancellationToken cancellationToken)

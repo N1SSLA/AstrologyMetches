@@ -1,9 +1,14 @@
 using AstrologyMatches.Api.Extensions;
 using AstrologyMatches.Api.Middleware;
 using AstrologyMatches.Astrology.Infrastructure;
+using AstrologyMatches.Chat.Infrastructure;
+using AstrologyMatches.Chat.Infrastructure.Hubs;
+using AstrologyMatches.Notifications.Infrastructure;
+using AstrologyMatches.Notifications.Infrastructure.Hubs;
 using AstrologyMatches.Matching.Infrastructure;
 using AstrologyMatches.Profiles.Infrastructure;
 using AstrologyMatches.Users.Infrastructure;
+using Microsoft.AspNetCore.SignalR;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,7 +28,12 @@ builder.Services.AddAutoMapper(config => config.LicenseKey = builder.Configurati
 builder.Services.AddUsersModule(builder.Configuration);
 builder.Services.AddProfilesModule(builder.Configuration);
 builder.Services.AddAstrologyModule(builder.Configuration);
+builder.Services.AddNotificationsModule(builder.Configuration);
 builder.Services.AddMatchingModule(builder.Configuration);
+builder.Services.AddChatModule(builder.Configuration);
+
+// Общий для всех хабов: SignalR узнаёт пользователя по claim «sub», и работает Clients.User(userId)
+builder.Services.AddSingleton<IUserIdProvider, SubClaimUserIdProvider>();
 
 // Статический фронтенд открыт с другого адреса, поэтому в разработке разрешаем кросс-доменные запросы
 if (builder.Environment.IsDevelopment())
@@ -56,6 +66,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<ChatHub>("/hubs/chat");
+app.MapHub<NotificationsHub>("/hubs/notifications");
 app.MapHealthChecks("/health");
 
 app.Run();

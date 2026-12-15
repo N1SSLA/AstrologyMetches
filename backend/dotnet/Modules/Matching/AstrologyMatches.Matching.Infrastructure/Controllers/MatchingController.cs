@@ -27,7 +27,7 @@ public class MatchingController : ControllerBase
     /// </summary>
     [HttpGet("candidates")]
     [ProducesResponseType(typeof(IReadOnlyList<CandidateDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IReadOnlyList<CandidateDto>>> GetCandidatesAsync(
         CancellationToken cancellationToken)
@@ -43,7 +43,7 @@ public class MatchingController : ControllerBase
     /// </summary>
     [HttpPost("swipes")]
     [ProducesResponseType(typeof(SwipeResultDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SwipeResultDto>> SwipeAsync(
@@ -58,7 +58,7 @@ public class MatchingController : ControllerBase
     }
 
     /// <summary>
-    /// Мэтчи текущего пользователя.
+    /// Активные мэтчи текущего пользователя.
     /// </summary>
     [HttpGet("matches")]
     [ProducesResponseType(typeof(IReadOnlyList<MatchDto>), StatusCodes.Status200OK)]
@@ -70,5 +70,20 @@ public class MatchingController : ControllerBase
             User.GetUserId(),
             cancellationToken);
         return Ok(matches);
+    }
+
+    /// <summary>
+    /// Разрывает мэтч: он пропадает у обоих, писать в чат больше нельзя. После этого вызовите в /hubs/chat
+    /// CloseChatAsync(matchId), чтобы собеседник сразу увидел, что чат закрыт.
+    /// </summary>
+    [HttpPost("matches/{matchId:guid}/unmatch")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UnmatchAsync(Guid matchId, CancellationToken cancellationToken)
+    {
+        await _matchingService.UnmatchAsync(User.GetUserId(), matchId, cancellationToken);
+        return NoContent();
     }
 }

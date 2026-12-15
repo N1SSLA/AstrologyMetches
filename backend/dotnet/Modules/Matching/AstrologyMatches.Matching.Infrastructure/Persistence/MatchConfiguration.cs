@@ -14,5 +14,11 @@ public class MatchConfiguration : IEntityTypeConfiguration<Match>
         builder.Property(match => match.Id).ValueGeneratedNever();
 
         builder.HasIndex(match => new { match.UserAId, match.UserBId }).IsUnique();
+
+        // Статус строкой ('Active' / 'Unmatched'), чтобы в БД было понятно без расшифровки чисел
+        builder.Property(match => match.Status).HasConversion<string>().HasMaxLength(20);
+
+        // IsActive вычисляется из Status, отдельной колонки для него нет
+        builder.Ignore(match => match.IsActive);
     }
 }

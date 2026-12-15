@@ -19,7 +19,10 @@ public record MatchDto
 
     public string? MainPhotoUrl { get; init; }
 
-    public int MatchPercent { get; init; }
+    /// <summary>
+    /// Совместимость пары 0–100. null, если её ещё не считали (обычно считается в момент мэтча).
+    /// </summary>
+    public int? MatchPercent { get; init; }
 
     public string ScoreDescription { get; init; } = string.Empty;
 
