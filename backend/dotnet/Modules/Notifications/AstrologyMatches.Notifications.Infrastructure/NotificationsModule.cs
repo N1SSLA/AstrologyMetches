@@ -12,7 +12,8 @@ namespace AstrologyMatches.Notifications.Infrastructure;
 public static class NotificationsModule
 {
     /// <summary>
-    /// Регистрирует всё, что нужно модулю Notifications: DbContext, сервис, публичный API для других модулей и маппинг.
+    /// Регистрирует всё, что нужно модулю Notifications: DbContext, сервис, публичный API для других модулей, SignalR и маппинг.
+    /// Сам хаб подключает Host: app.MapHub&lt;NotificationsHub&gt;("/hubs/notifications").
     /// </summary>
     public static IServiceCollection AddNotificationsModule(this IServiceCollection services, IConfiguration configuration)
     {
@@ -28,6 +29,8 @@ public static class NotificationsModule
 
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<INotificationsModuleApi, NotificationsModuleApi>();
+
+        services.AddSignalR();
 
         services.AddAutoMapper(config => config.AddProfile<NotificationsMappingProfile>());
 

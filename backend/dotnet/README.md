@@ -117,7 +117,7 @@ Modules/Profiles/...             анкета, данные рождения и 
 Modules/Astrology/...            натальная карта и совместимость через AstroService (api/astrology/...)
 Modules/Matching/...             лента кандидатов, свайпы и мэтчи (api/matching/...)
 Modules/Chat/...                 чаты по мэтчам: список и история (api/chat/...), сообщения через SignalR (/hubs/chat)
-Modules/Notifications/...        уведомления: список, счётчик, прочтение (api/notifications); INotificationsModuleApi для других модулей
+Modules/Notifications/...        уведомления: список, счётчик, прочтение (api/notifications), события через SignalR (/hubs/notifications)
 tests/AstrologyMatches.<Модуль>.Tests
 ```
 
@@ -140,3 +140,13 @@ AstroService запускается отдельно (по умолчанию `h
 Ошибки (нет доступа к чату, пустое сообщение) приходят клиенту как ошибка вызова с понятным текстом. После переподключения (`onreconnected`) клиент снова вызывает `JoinChatAsync`.
 
 REST (`api/chat`): `GET chats` — список чатов, `GET chats/{matchId}/messages?before=&limit=50` — история, `POST chats/{matchId}/read` — отметить прочитанным.
+
+## Уведомления (SignalR) для фронта
+
+Хаб: `/hubs/notifications`, только с JWT (токен так же, через `accessTokenFactory`). Методов у хаба нет: клиент подключается и слушает.
+
+| Событие сервера | Данные |
+|---|---|
+| `NotificationReceived` | `NotificationDto` (`id`, `type`, `title`, `body`, `actorId`, `matchId`, `createdAt`, `isRead`) |
+
+Событие приходит всем открытым вкладкам получателя сразу после сохранения уведомления. Если пользователь не в сети, уведомление всё равно есть в `GET api/notifications`. Чтобы не потерять уведомления за время обрыва, после переподключения (`onreconnected`) запросите заново `GET api/notifications/unread-count`.

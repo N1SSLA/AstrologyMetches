@@ -1,8 +1,15 @@
+using AstrologyMatches.Notifications.Application;
 using AstrologyMatches.Notifications.Application.Contracts;
+using AstrologyMatches.Notifications.Application.Dtos;
 using AstrologyMatches.Notifications.Domain;
 using AstrologyMatches.Notifications.Infrastructure.Contracts;
+using AstrologyMatches.Notifications.Infrastructure.Hubs;
 using AstrologyMatches.Notifications.Infrastructure.Persistence;
+using AutoMapper;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 
 namespace AstrologyMatches.Notifications.Tests;
 
@@ -13,6 +20,7 @@ public class NotificationsModuleApiTests
 
     // Каждый тест получает свою пустую БД в памяти, поэтому тесты не влияют друг на друга
     private readonly NotificationsDbContext _dbContext;
+    private readonly Mock<IClientProxy> _recipientClient = new();
     private readonly NotificationsModuleApi _moduleApi;
 
     public NotificationsModuleApiTests()
@@ -21,7 +29,41 @@ public class NotificationsModuleApiTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         _dbContext = new NotificationsDbContext(options);
-        _moduleApi = new NotificationsModuleApi(_dbContext);
+
+        // Clients.User(recipientId) возвращает мок клиента, чтобы проверить, что ему отправили
+        var hubClients = new Mock<IHubClients>();
+        hubClients.Setup(clients => clients.User(RecipientId.ToString())).Returns(_recipientClient.Object);
+        var hubContext = new Mock<IHubContext<NotificationsHub>>();
+        hubContext.Setup(context => context.Clients).Returns(hubClients.Object);
+
+        var mapperConfiguration = new MapperConfiguration(
+            config => config.AddProfile<NotificationsMappingProfile>(), NullLoggerFactory.Instance);
+
+        _moduleApi = new NotificationsModuleApi(_dbContext, hubContext.Object, mapperConfiguration.CreateMapper());
+    }
+
+    [Fact]
+    public async Task CreateAsync_Saved_SendsNotificationReceivedToRecipient()
+    {
+        await _moduleApi.CreateAsync(NewMessageRequest(skipIfUnreadExists: false), CancellationToken.None);
+
+        Notification saved = await _dbContext.Notifications.SingleAsync();
+        // SendAsync — метод-расширение, поэтому проверяем метод интерфейса SendCoreAsync, который он вызывает
+        _recipientClient.Verify(client => client.SendCoreAsync(
+            NotificationsHub.NotificationReceivedEvent,
+            It.Is<object?[]>(args => args.Length == 1 && ((NotificationDto)args[0]!).Id == saved.Id),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateAsync_SkippedBecauseUnreadExists_SendsNothing()
+    {
+        await _moduleApi.CreateAsync(NewMessageRequest(skipIfUnreadExists: false), CancellationToken.None);
+
+        await _moduleApi.CreateAsync(NewMessageRequest(skipIfUnreadExists: true), CancellationToken.None);
+
+        _recipientClient.Verify(client => client.SendCoreAsync(
+            It.IsAny<string>(), It.IsAny<object?[]>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
