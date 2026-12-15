@@ -83,6 +83,59 @@ public class AstrologyService : IAstrologyService
         return await _astroServiceClient.GetChartSvgAsync(astroBirthData, cancellationToken);
     }
 
+    public async Task<CompatibilityDto> GetCompatibilityAsync(
+        Guid userAId,
+        Guid userBId,
+        CancellationToken cancellationToken)
+    {
+        if (userAId == userBId)
+        {
+            throw new ValidationException("Нельзя рассчитать совместимость с самим собой.");
+        }
+
+        BirthDataContract birthDataA = await GetBirthDataAsync(userAId, cancellationToken);
+        BirthDataContract birthDataB = await GetBirthDataAsync(userBId, cancellationToken);
+
+        AstroCompatibilityResponse response = await _astroServiceClient.GetCompatibilityAsync(
+            ToAstroBirthData(birthDataA),
+            ToAstroBirthData(birthDataB),
+            cancellationToken);
+
+        (Guid firstUserId, Guid secondUserId) = OrderIds(userAId, userBId);
+        DateTime calculatedAt = DateTime.UtcNow;
+
+        CompatibilityReport? report = await _dbContext.CompatibilityReports
+            .Include(r => r.Score)
+            .Include(r => r.Aspects)
+            .FirstOrDefaultAsync(
+                r => r.UserAId == firstUserId && r.UserBId == secondUserId,
+                cancellationToken);
+
+        if (report == null)
+        {
+            report = new CompatibilityReport(firstUserId, secondUserId, calculatedAt);
+            _dbContext.CompatibilityReports.Add(report);
+        }
+        else
+        {
+            report.Update(calculatedAt);
+        }
+
+        report.SetScore(response.MatchPercent, response.ScoreDescription);
+        report.ReplaceAspects(response.CoreAspects.Select((aspect, position) => new CompatibilityAspect(
+            report.Id,
+            aspect.Title,
+            aspect.Description,
+            aspect.IsHarmonious,
+            aspect.IsPassionSpark,
+            aspect.Orb,
+            position)));
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return ToCompatibilityDto(report);
+    }
+
     private async Task<BirthDataContract> GetBirthDataAsync(Guid userId, CancellationToken cancellationToken)
     {
         BirthDataContract? birthData = await _profilesModuleApi.GetBirthDataAsync(userId, cancellationToken);
@@ -92,6 +145,39 @@ public class AstrologyService : IAstrologyService
         }
 
         return birthData;
+    }
+
+    private static (Guid FirstId, Guid SecondId) OrderIds(Guid firstId, Guid secondId)
+    {
+        return firstId.CompareTo(secondId) <= 0
+            ? (firstId, secondId)
+            : (secondId, firstId);
+    }
+
+    private static CompatibilityDto ToCompatibilityDto(CompatibilityReport report)
+    {
+        CompatibilityScore score = report.Score
+            ?? throw new InvalidOperationException("У отчёта совместимости нет оценки.");
+
+        return new CompatibilityDto
+        {
+            UserAId = report.UserAId,
+            UserBId = report.UserBId,
+            MatchPercent = score.MatchPercent,
+            ScoreDescription = score.Description,
+            CalculatedAt = report.CalculatedAt,
+            Aspects = report.Aspects
+                .OrderBy(aspect => aspect.Position)
+                .Select(aspect => new CompatibilityAspectDto
+                {
+                    Title = aspect.Title,
+                    Description = aspect.Description,
+                    IsHarmonious = aspect.IsHarmonious,
+                    IsPassionSpark = aspect.IsPassionSpark,
+                    Orb = aspect.Orb
+                })
+                .ToList()
+        };
     }
 
     private static AstroBirthData ToAstroBirthData(BirthDataContract birthData)

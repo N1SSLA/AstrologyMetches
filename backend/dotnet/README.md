@@ -35,23 +35,19 @@ Compose сам поднимает PostgreSQL, MinIO и AstroService, приме�
 | Сервис | Образ | Контейнер | Порты | Версия внутри |
 |---|---|---|---|---|
 | PostgreSQL | `postgres:17.11` (Docker Hub) | `astro-db` | 5432 | PostgreSQL 17.11 |
-| MinIO | `cgr.dev/chainguard/minio@sha256:9158c67aa441627c366442e84656f689e16bec4809851ec64318561a365b69e4` (Chainguard) | `astro-minio` | 9000 (S3 API), 9001 (консоль) | `RELEASE.2026-11-12T01-15-23Z` |
+| MinIO | `pgsty/minio:latest` | `astro-minio` | 9000 (S3 API), 9001 (консоль) | образ из compose |
 
-Версии образов фиксированные, чтобы у всей команды были одинаковые PostgreSQL и MinIO:
-- **PostgreSQL** — тег с минорной версией `17.11`, а не плавающий `17`.
-- **MinIO** — по digest. Chainguard бесплатно публикует только тег `latest`, тегов с версией у него нет, а digest всегда указывает на один и тот же образ.
-
-Обновляем версии осознанно: меняем тег или digest в этой таблице и в командах ниже, затем пересоздаём контейнер.
+PostgreSQL закреплён по минорной версии `17.11`, чтобы у команды была одинаковая БД. MinIO временно используем из `pgsty/minio:latest`: версионных тегов у этого образа нет.
 
 ```
 docker run -d --name astro-db -p 5432:5432 -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=astrology_matches postgres:17.11
-docker run -d --name astro-minio --user root -p 9000:9000 -p 9001:9001 -v astro-minio-data:/data -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin cgr.dev/chainguard/minio@sha256:9158c67aa441627c366442e84656f689e16bec4809851ec64318561a365b69e4 server /data --console-address ":9001"
+docker run -d --name astro-minio --user root -p 9000:9000 -p 9001:9001 -v astro-minio-data:/data -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin pgsty/minio:latest server /data --console-address ":9001"
 ```
 
 Консоль MinIO: http://localhost:9001.
 
 Про образ MinIO:
-- Официальные образы больше не скачиваются: `minio/minio` удалён с Docker Hub, а `quay.io/minio/minio` требует авторизации. Поэтому берём сборку Chainguard (`cgr.dev/chainguard/minio`).
+- Официальные образы больше не скачиваются: `minio/minio` удалён с Docker Hub, а `quay.io/minio/minio` требует авторизации. Поэтому временно используем `pgsty/minio` с тегом `latest`.
 - Внутри неё MinIO работает не от root и не может писать в том. Для локальной разработки запускаем с `--user root`.
 - Файлы лежат в томе `astro-minio-data` и не пропадают при пересоздании контейнера.
 
@@ -88,6 +84,7 @@ dotnet tool restore
 dotnet ef database update --context UsersDbContext --project backend/dotnet/Modules/Users/AstrologyMatches.Users.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context ProfilesDbContext --project backend/dotnet/Modules/Profiles/AstrologyMatches.Profiles.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context AstrologyDbContext --project backend/dotnet/Modules/Astrology/AstrologyMatches.Astrology.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
+dotnet ef database update --context MatchingDbContext --project backend/dotnet/Modules/Matching/AstrologyMatches.Matching.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context NotificationsDbContext --project backend/dotnet/Modules/Notifications/AstrologyMatches.Notifications.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 ```
 
@@ -116,7 +113,8 @@ Host/AstrologyMatches.Api        Program.cs, middleware, Swagger, JWT
 Shared/AstrologyMatches.Shared   общие исключения, настройки JWT, GetUserId()
 Modules/Users/...                регистрация, вход, аккаунт (api/users)
 Modules/Profiles/...             анкета, данные рождения и фото (api/profiles/me, api/profiles/.../photos)
-Modules/Astrology/...            натальная карта через AstroService (api/astrology/me/...)
+Modules/Astrology/...            натальная карта и совместимость через AstroService (api/astrology/...)
+Modules/Matching/...             лента кандидатов, свайпы и мэтчи (api/matching/...)
 Modules/Notifications/...        уведомления; пока только INotificationsModuleApi для других модулей
 tests/AstrologyMatches.<Модуль>.Tests
 ```

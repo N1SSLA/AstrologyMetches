@@ -1,0 +1,290 @@
+using AstrologyMatches.Astrology.Application.Contracts;
+using AstrologyMatches.Astrology.Application.Dtos;
+using AstrologyMatches.Matching.Application.Dtos;
+using AstrologyMatches.Matching.Application.Services;
+using AstrologyMatches.Matching.Domain;
+using AstrologyMatches.Profiles.Application.Contracts;
+using AstrologyMatches.Shared.Exceptions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace AstrologyMatches.Matching.Application.Services;
+
+public class MatchingService : IMatchingService
+{
+    private const int CandidateLimit = 40;
+
+    private readonly IMatchingDbContext _dbContext;
+    private readonly IProfilesModuleApi _profilesModuleApi;
+    private readonly IAstrologyModuleApi _astrologyModuleApi;
+    private readonly ILogger<MatchingService> _logger;
+
+    public MatchingService(
+        IMatchingDbContext dbContext,
+        IProfilesModuleApi profilesModuleApi,
+        IAstrologyModuleApi astrologyModuleApi,
+        ILogger<MatchingService> logger)
+    {
+        _dbContext = dbContext;
+        _profilesModuleApi = profilesModuleApi;
+        _astrologyModuleApi = astrologyModuleApi;
+        _logger = logger;
+    }
+
+    public async Task<IReadOnlyList<CandidateDto>> GetCandidatesAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        bool hasProfile = await _profilesModuleApi.UserHasProfileAsync(userId, cancellationToken);
+        if (!hasProfile)
+        {
+            throw new ValidationException("Сначала заполните профиль и данные рождения.");
+        }
+
+        List<Guid> swipedIds = await _dbContext.Swipes
+            .Where(swipe => swipe.FromUserId == userId)
+            .Select(swipe => swipe.ToUserId)
+            .ToListAsync(cancellationToken);
+
+        List<Guid> matchedIds = await _dbContext.Matches
+            .Where(match => match.UserAId == userId || match.UserBId == userId)
+            .Select(match => match.UserAId == userId ? match.UserBId : match.UserAId)
+            .ToListAsync(cancellationToken);
+
+        List<Guid> excludedIds = swipedIds
+            .Concat(matchedIds)
+            .Distinct()
+            .ToList();
+
+        IReadOnlyList<CandidateCardContract> cards = await _profilesModuleApi.GetCandidateCardsAsync(
+            userId,
+            excludedIds,
+            CandidateLimit,
+            cancellationToken);
+
+        var candidates = new List<CandidateDto>();
+        foreach (CandidateCardContract card in cards)
+        {
+            CompatibilityContract compatibility = await _astrologyModuleApi.GetCompatibilityAsync(
+                userId,
+                card.UserId,
+                cancellationToken);
+
+            candidates.Add(new CandidateDto
+            {
+                UserId = card.UserId,
+                Name = card.Name,
+                Age = card.Age,
+                City = card.City,
+                MainPhotoUrl = card.MainPhotoUrl,
+                MatchPercent = compatibility.MatchPercent,
+                ScoreDescription = compatibility.ScoreDescription,
+                Aspects = compatibility.Aspects.Select(ToAspectDto).ToList()
+            });
+        }
+
+        return candidates
+            .OrderByDescending(candidate => candidate.MatchPercent)
+            .ThenBy(candidate => candidate.Name)
+            .ToList();
+    }
+
+    public async Task<SwipeResultDto> SwipeAsync(
+        Guid userId,
+        CreateSwipeRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (request.TargetUserId == userId)
+        {
+            throw new ValidationException("Нельзя свайпнуть собственную анкету.");
+        }
+
+        SwipeDecision decision = ParseDecision(request.Decision);
+
+        bool hasProfile = await _profilesModuleApi.UserHasProfileAsync(userId, cancellationToken);
+        if (!hasProfile)
+        {
+            throw new ValidationException("Сначала заполните профиль и данные рождения.");
+        }
+
+        BirthDataContract? targetBirthData = await _profilesModuleApi.GetBirthDataAsync(
+            request.TargetUserId,
+            cancellationToken);
+        if (targetBirthData == null)
+        {
+            throw new NotFoundException("Кандидат не найден.");
+        }
+
+        DateTime now = DateTime.UtcNow;
+        Swipe? swipe = await _dbContext.Swipes.FirstOrDefaultAsync(
+            item => item.FromUserId == userId && item.ToUserId == request.TargetUserId,
+            cancellationToken);
+
+        if (swipe == null)
+        {
+            swipe = new Swipe(userId, request.TargetUserId, decision, now);
+            _dbContext.Swipes.Add(swipe);
+        }
+        else
+        {
+            swipe.Update(decision, now);
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        if (decision != SwipeDecision.Like)
+        {
+            return new SwipeResultDto { IsMatch = false };
+        }
+
+        bool hasReciprocalLike = await _dbContext.Swipes.AnyAsync(
+            item => item.FromUserId == request.TargetUserId
+                && item.ToUserId == userId
+                && item.Decision == SwipeDecision.Like,
+            cancellationToken);
+
+        if (!hasReciprocalLike)
+        {
+            return new SwipeResultDto { IsMatch = false };
+        }
+
+        (Guid firstId, Guid secondId) = OrderIds(userId, request.TargetUserId);
+        Match? match = await _dbContext.Matches.FirstOrDefaultAsync(
+            item => item.UserAId == firstId && item.UserBId == secondId,
+            cancellationToken);
+
+        if (match == null)
+        {
+            match = new Match(firstId, secondId, now);
+            _dbContext.Matches.Add(match);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        _logger.LogInformation("Создан мэтч {MatchId} для пользователей {UserAId} и {UserBId}",
+            match.Id, firstId, secondId);
+
+        MatchDto matchDto = await BuildMatchDtoAsync(match, userId, cancellationToken);
+        return new SwipeResultDto
+        {
+            IsMatch = true,
+            Match = matchDto
+        };
+    }
+
+    public async Task<IReadOnlyList<MatchDto>> GetMatchesAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        List<Match> matches = await _dbContext.Matches
+            .Where(match => match.UserAId == userId || match.UserBId == userId)
+            .OrderByDescending(match => match.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        if (matches.Count == 0)
+        {
+            return Array.Empty<MatchDto>();
+        }
+
+        List<Guid> otherUserIds = matches
+            .Select(match => OtherUserId(match, userId))
+            .Distinct()
+            .ToList();
+
+        IReadOnlyList<CandidateCardContract> cards = await _profilesModuleApi.GetCandidateCardsAsync(
+            otherUserIds,
+            cancellationToken);
+        Dictionary<Guid, CandidateCardContract> cardsByUserId = cards.ToDictionary(card => card.UserId);
+
+        var result = new List<MatchDto>();
+        foreach (Match match in matches)
+        {
+            Guid otherUserId = OtherUserId(match, userId);
+            cardsByUserId.TryGetValue(otherUserId, out CandidateCardContract? card);
+
+            CompatibilityContract compatibility = await _astrologyModuleApi.GetCompatibilityAsync(
+                userId,
+                otherUserId,
+                cancellationToken);
+
+            result.Add(new MatchDto
+            {
+                MatchId = match.Id,
+                UserId = otherUserId,
+                Name = card?.Name ?? "Пользователь",
+                Age = card?.Age,
+                City = card?.City,
+                MainPhotoUrl = card?.MainPhotoUrl,
+                MatchPercent = compatibility.MatchPercent,
+                ScoreDescription = compatibility.ScoreDescription,
+                MatchedAt = match.CreatedAt
+            });
+        }
+
+        return result;
+    }
+
+    private async Task<MatchDto> BuildMatchDtoAsync(
+        Match match,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        Guid otherUserId = OtherUserId(match, userId);
+
+        IReadOnlyList<CandidateCardContract> cards = await _profilesModuleApi.GetCandidateCardsAsync(
+            new[] { otherUserId },
+            cancellationToken);
+        CandidateCardContract? card = cards.FirstOrDefault();
+
+        CompatibilityContract compatibility = await _astrologyModuleApi.GetCompatibilityAsync(
+            userId,
+            otherUserId,
+            cancellationToken);
+
+        return new MatchDto
+        {
+            MatchId = match.Id,
+            UserId = otherUserId,
+            Name = card?.Name ?? "Пользователь",
+            Age = card?.Age,
+            City = card?.City,
+            MainPhotoUrl = card?.MainPhotoUrl,
+            MatchPercent = compatibility.MatchPercent,
+            ScoreDescription = compatibility.ScoreDescription,
+            MatchedAt = match.CreatedAt
+        };
+    }
+
+    private static SwipeDecision ParseDecision(string decision)
+    {
+        return decision.Trim().ToLowerInvariant() switch
+        {
+            "like" => SwipeDecision.Like,
+            "pass" => SwipeDecision.Pass,
+            _ => throw new ValidationException("Решение должно быть like или pass.")
+        };
+    }
+
+    private static Guid OtherUserId(Match match, Guid userId)
+    {
+        return match.UserAId == userId ? match.UserBId : match.UserAId;
+    }
+
+    private static (Guid FirstId, Guid SecondId) OrderIds(Guid firstId, Guid secondId)
+    {
+        return firstId.CompareTo(secondId) <= 0
+            ? (firstId, secondId)
+            : (secondId, firstId);
+    }
+
+    private static CompatibilityAspectDto ToAspectDto(CompatibilityAspectContract aspect)
+    {
+        return new CompatibilityAspectDto
+        {
+            Title = aspect.Title,
+            Description = aspect.Description,
+            IsHarmonious = aspect.IsHarmonious,
+            IsPassionSpark = aspect.IsPassionSpark,
+            Orb = aspect.Orb
+        };
+    }
+}

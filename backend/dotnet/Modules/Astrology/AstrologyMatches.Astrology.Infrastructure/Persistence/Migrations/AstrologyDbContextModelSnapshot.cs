@@ -23,6 +23,102 @@ namespace AstrologyMatches.Astrology.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AstrologyMatches.Astrology.Domain.CompatibilityAspect", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompatibilityReportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("compatibility_report_id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsHarmonious")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_harmonious");
+
+                    b.Property<bool>("IsPassionSpark")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_passion_spark");
+
+                    b.Property<double>("Orb")
+                        .HasColumnType("double precision")
+                        .HasColumnName("orb");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_compatibility_aspects");
+
+                    b.HasIndex("CompatibilityReportId", "Position")
+                        .HasDatabaseName("ix_compatibility_aspects_compatibility_report_id_position");
+
+                    b.ToTable("compatibility_aspects", "astrology");
+                });
+
+            modelBuilder.Entity("AstrologyMatches.Astrology.Domain.CompatibilityReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CalculatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("calculated_at");
+
+                    b.Property<Guid>("UserAId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_a_id");
+
+                    b.Property<Guid>("UserBId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_b_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_compatibility_reports");
+
+                    b.HasIndex("UserAId", "UserBId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_compatibility_reports_user_a_id_user_b_id");
+
+                    b.ToTable("compatibility_reports", "astrology");
+                });
+
+            modelBuilder.Entity("AstrologyMatches.Astrology.Domain.CompatibilityScore", b =>
+                {
+                    b.Property<Guid>("CompatibilityReportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("compatibility_report_id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("MatchPercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("match_percent");
+
+                    b.HasKey("CompatibilityReportId")
+                        .HasName("pk_compatibility_scores");
+
+                    b.ToTable("compatibility_scores", "astrology");
+                });
+
             modelBuilder.Entity("AstrologyMatches.Astrology.Domain.NatalChart", b =>
                 {
                     b.Property<Guid>("Id")
@@ -110,6 +206,26 @@ namespace AstrologyMatches.Astrology.Infrastructure.Persistence.Migrations
                     b.ToTable("natal_positions", "astrology");
                 });
 
+            modelBuilder.Entity("AstrologyMatches.Astrology.Domain.CompatibilityAspect", b =>
+                {
+                    b.HasOne("AstrologyMatches.Astrology.Domain.CompatibilityReport", null)
+                        .WithMany("Aspects")
+                        .HasForeignKey("CompatibilityReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_compatibility_aspects_compatibility_reports_compatibility_r");
+                });
+
+            modelBuilder.Entity("AstrologyMatches.Astrology.Domain.CompatibilityScore", b =>
+                {
+                    b.HasOne("AstrologyMatches.Astrology.Domain.CompatibilityReport", null)
+                        .WithOne("Score")
+                        .HasForeignKey("AstrologyMatches.Astrology.Domain.CompatibilityScore", "CompatibilityReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_compatibility_scores_compatibility_reports_compatibility_re");
+                });
+
             modelBuilder.Entity("AstrologyMatches.Astrology.Domain.NatalPosition", b =>
                 {
                     b.HasOne("AstrologyMatches.Astrology.Domain.NatalChart", null)
@@ -118,6 +234,13 @@ namespace AstrologyMatches.Astrology.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_natal_positions_natal_charts_natal_chart_id");
+                });
+
+            modelBuilder.Entity("AstrologyMatches.Astrology.Domain.CompatibilityReport", b =>
+                {
+                    b.Navigation("Aspects");
+
+                    b.Navigation("Score");
                 });
 
             modelBuilder.Entity("AstrologyMatches.Astrology.Domain.NatalChart", b =>

@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\Modules\Profiles\AstrologyMatches.Profiles.Infrastructure\AstrologyMatches.Profiles.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Astrology\AstrologyMatches.Astrology.Infrastructure\AstrologyMatches.Astrology.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\AstrologyMatches.Notifications.Infrastructure\AstrologyMatches.Notifications.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Matching\AstrologyMatches.Matching.Infrastructure\AstrologyMatches.Matching.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -45,8 +45,8 @@
       <div class="demo-banner" role="note">
         <span aria-hidden="true">✦</span>
         <span>
-          <strong>Демо-режим.</strong> Модуль Matching ещё не добавлен в API, поэтому фильтры
-          и карточка кандидата ниже — примеры.
+          <strong>Подбор кандидатов работает.</strong> Фильтры по возрасту, расстоянию и знаку
+          пока не влияют на выборку — лента показывает всех доступных кандидатов.
         </span>
       </div>
     </div>
@@ -99,7 +99,7 @@
       </section>
 
       <section class="candidate" aria-label="Карточка кандидата">
-        <img src="assets/photos/night-city.png" alt="Алиса на ночной улице">
+        <img id="candidatePhoto" src="assets/photos/night-city.png" alt="Фото кандидата">
 
         <div class="candidate-top">
           <div class="candidate-segments" aria-hidden="true">
@@ -112,22 +112,17 @@
         </div>
 
         <div class="candidate-body">
-          <h1 class="candidate-name">Алиса, 27, Лев</h1>
+          <h1 class="candidate-name" id="candidateName">Загрузка...</h1>
           <div class="candidate-meta">
-            <span>1 км от вас</span>
-            <span class="compat-badge">92%</span>
+            <span id="candidateCity"></span>
+            <span class="compat-badge" id="candidateCompat"></span>
           </div>
-          <p class="candidate-text">
-            Люблю астрономию, кофе и длинные прогулки.
-            Ищу того, с кем можно смотреть на звёзды и молчать.
-          </p>
+          <p class="candidate-text" id="candidateText"></p>
         </div>
 
-        <div class="candidate-actions">
-          <button class="swipe-btn swipe-btn--no" type="button" aria-label="Пропустить"
-                  data-stub="Заглушка: дизлайк уйдёт в модуль Matching">×</button>
-          <button class="swipe-btn swipe-btn--yes" type="button" aria-label="Нравится"
-                  data-stub="Заглушка: лайк уйдёт в модуль Matching">♥</button>
+        <div class="candidate-actions" id="candidateActions">
+          <button class="swipe-btn swipe-btn--no" id="passButton" type="button" aria-label="Пропустить">×</button>
+          <button class="swipe-btn swipe-btn--yes" id="likeButton" type="button" aria-label="Нравится">♥</button>
         </div>
       </section>
 
@@ -135,35 +130,18 @@
         <h2>Совместимость</h2>
 
         <div class="score-ring">
-          <svg viewBox="0 0 200 200" role="img" aria-label="92 процента совместимости">
+          <svg id="scoreRing" viewBox="0 0 200 200" role="img" aria-label="Совместимость">
             <circle cx="100" cy="100" r="88" fill="none" stroke="#1f2739" stroke-width="12"></circle>
-            <circle cx="100" cy="100" r="88" fill="none" stroke="#8b5cf6" stroke-width="12"
-                    stroke-linecap="round" stroke-dasharray="509 553"></circle>
+            <circle id="scoreRingProgress" cx="100" cy="100" r="88" fill="none" stroke="#8b5cf6" stroke-width="12"
+                    stroke-linecap="round" stroke-dasharray="0 553"></circle>
           </svg>
           <div class="score-text">
-            <strong>92%</strong>
-            <span>отличная пара</span>
+            <strong id="scoreValue">—</strong>
+            <span id="scoreDescription"></span>
           </div>
         </div>
 
-        <div class="traits">
-          <div class="trait">
-            <div class="trait-label"><span>Эмоции</span></div>
-            <div class="trait-track"><div class="trait-fill trait-fill--pink"></div></div>
-          </div>
-          <div class="trait">
-            <div class="trait-label"><span>Интеллект</span></div>
-            <div class="trait-track"><div class="trait-fill trait-fill--cyan"></div></div>
-          </div>
-          <div class="trait">
-            <div class="trait-label"><span>Быт</span></div>
-            <div class="trait-track"><div class="trait-fill trait-fill--green"></div></div>
-          </div>
-          <div class="trait">
-            <div class="trait-label"><span>Страсть</span></div>
-            <div class="trait-track"><div class="trait-fill trait-fill--yellow"></div></div>
-          </div>
-        </div>
+        <div class="traits" id="aspectsList"></div>
       </aside>
     </div>
   </main>
