@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\AstrologyMatches.Matching.Domain\AstrologyMatches.Matching.Domain.csproj" />
+    <ProjectReference Include="..\..\Astrology\AstrologyMatches.Astrology.Application\AstrologyMatches.Astrology.Application.csproj" />
+    <ProjectReference Include="..\..\Profiles\AstrologyMatches.Profiles.Application\AstrologyMatches.Profiles.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AutoMapper" Version="16.3.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.13" />
+  </ItemGroup>
+
+</Project>

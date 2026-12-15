@@ -82,7 +82,7 @@ jobs:
 
   docker-push:
     name: Build & Push Image
-    needs: [build-and-test, docker-check]
+    needs: [build-and-test, astro-test, docker-check]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -136,8 +136,16 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull image and restart containers
+        shell: pwsh
         env:
           API_IMAGE: ghcr.io/n1ssla/astrologymetches/api:latest
         run: |
-          docker compose --env-file C:/Users/PC/Desktop/AstrologyMetches/.env pull api frontend
-          docker compose --env-file C:/Users/PC/Desktop/AstrologyMetches/.env up -d --remove-orphans
+          $envFile = "${{ github.workspace }}/.env"
+          if (-not (Test-Path $envFile)) {
+            Write-Error "Не найден $envFile. Положите .env рядом с репозиторием на self-hosted раннере."
+            exit 1
+          }
+          docker compose --env-file $envFile pull api
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          docker compose --env-file $envFile up -d --no-build --remove-orphans
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

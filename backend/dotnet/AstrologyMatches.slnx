@@ -8,6 +8,11 @@
     <Project Path="Modules/Astrology/AstrologyMatches.Astrology.Domain/AstrologyMatches.Astrology.Domain.csproj" />
     <Project Path="Modules/Astrology/AstrologyMatches.Astrology.Infrastructure/AstrologyMatches.Astrology.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/Modules/Matching/">
+    <Project Path="Modules/Matching/AstrologyMatches.Matching.Application/AstrologyMatches.Matching.Application.csproj" />
+    <Project Path="Modules/Matching/AstrologyMatches.Matching.Domain/AstrologyMatches.Matching.Domain.csproj" />
+    <Project Path="Modules/Matching/AstrologyMatches.Matching.Infrastructure/AstrologyMatches.Matching.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/Modules/Profiles/">
     <Project Path="Modules/Profiles/AstrologyMatches.Profiles.Application/AstrologyMatches.Profiles.Application.csproj" />
     <Project Path="Modules/Profiles/AstrologyMatches.Profiles.Domain/AstrologyMatches.Profiles.Domain.csproj" />
@@ -23,6 +28,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AstrologyMatches.Astrology.Tests/AstrologyMatches.Astrology.Tests.csproj" />
+    <Project Path="tests/AstrologyMatches.Matching.Tests/AstrologyMatches.Matching.Tests.csproj" />
     <Project Path="tests/AstrologyMatches.Profiles.Tests/AstrologyMatches.Profiles.Tests.csproj" />
     <Project Path="tests/AstrologyMatches.Users.Tests/AstrologyMatches.Users.Tests.csproj" />
   </Folder>

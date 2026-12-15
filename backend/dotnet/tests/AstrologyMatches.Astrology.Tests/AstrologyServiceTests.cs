@@ -106,6 +106,93 @@ public class AstrologyServiceTests
         Assert.Equal(expected, result);
     }
 
+    [Fact]
+    public async Task GetCompatibilityAsync_SavesReportWithScoreAndAspects()
+    {
+        Guid otherUserId = Guid.NewGuid();
+        SetupCompatibilityMocks(otherUserId);
+
+        CompatibilityDto result = await _service.GetCompatibilityAsync(_userId, otherUserId, CancellationToken.None);
+
+        Assert.Equal(84, result.MatchPercent);
+        Assert.Equal("Гармоничный союз", result.ScoreDescription);
+        Assert.Equal(2, result.Aspects.Count);
+        Assert.Equal("Луна в трине", result.Aspects[0].Title);
+
+        CompatibilityReport report = await _dbContext.CompatibilityReports
+            .Include(item => item.Score)
+            .Include(item => item.Aspects)
+            .SingleAsync();
+        Assert.Equal(2, report.Aspects.Count);
+        Assert.Equal(84, report.Score!.MatchPercent);
+    }
+
+    [Fact]
+    public async Task GetCompatibilityAsync_ReverseOrder_UpdatesSingleReport()
+    {
+        Guid otherUserId = Guid.NewGuid();
+        SetupCompatibilityMocks(otherUserId);
+
+        await _service.GetCompatibilityAsync(_userId, otherUserId, CancellationToken.None);
+        await _service.GetCompatibilityAsync(otherUserId, _userId, CancellationToken.None);
+
+        CompatibilityReport report = await _dbContext.CompatibilityReports
+            .Include(item => item.Aspects)
+            .SingleAsync();
+        Assert.Equal(2, report.Aspects.Count);
+    }
+
+    [Fact]
+    public async Task GetCompatibilityAsync_WithSelf_ThrowsValidationException()
+    {
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            _service.GetCompatibilityAsync(_userId, _userId, CancellationToken.None));
+    }
+
+    private void SetupCompatibilityMocks(Guid otherUserId)
+    {
+        _profilesApi
+            .Setup(api => api.GetBirthDataAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateBirthData());
+        _profilesApi
+            .Setup(api => api.GetBirthDataAsync(otherUserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateBirthData());
+        _astroClient
+            .Setup(client => client.GetCompatibilityAsync(
+                It.IsAny<AstroBirthData>(),
+                It.IsAny<AstroBirthData>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateCompatibilityResponse());
+    }
+
+    private static AstroCompatibilityResponse CreateCompatibilityResponse()
+    {
+        return new AstroCompatibilityResponse
+        {
+            UserA = "A",
+            UserB = "B",
+            MatchPercent = 84,
+            ScoreDescription = "Гармоничный союз",
+            CoreAspects = new List<AstroAspectResponse>
+            {
+                new()
+                {
+                    Title = "Луна в трине",
+                    Description = "Эмоциональная связь",
+                    IsHarmonious = true,
+                    Orb = 2.4
+                },
+                new()
+                {
+                    Title = "Венера в квадрате",
+                    Description = "Искра и напряжение",
+                    IsPassionSpark = true,
+                    Orb = 1.1
+                }
+            }
+        };
+    }
+
     private static BirthDataContract CreateBirthData()
     {
         return new BirthDataContract

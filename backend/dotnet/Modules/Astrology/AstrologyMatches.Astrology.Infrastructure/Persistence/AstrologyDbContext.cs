@@ -14,10 +14,15 @@ public class AstrologyDbContext : DbContext, IAstrologyDbContext
 
     public DbSet<NatalChart> NatalCharts => Set<NatalChart>();
 
+    public DbSet<CompatibilityReport> CompatibilityReports => Set<CompatibilityReport>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(SchemaName);
         modelBuilder.ApplyConfiguration(new NatalChartConfiguration());
         modelBuilder.ApplyConfiguration(new NatalPositionConfiguration());
+        modelBuilder.ApplyConfiguration(new CompatibilityReportConfiguration());
+        modelBuilder.ApplyConfiguration(new CompatibilityScoreConfiguration());
+        modelBuilder.ApplyConfiguration(new CompatibilityAspectConfiguration());
     }
 }

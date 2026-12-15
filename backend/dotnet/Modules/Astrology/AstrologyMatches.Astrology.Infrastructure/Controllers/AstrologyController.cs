@@ -36,6 +36,25 @@ public class AstrologyController : ControllerBase
     }
 
     /// <summary>
+    /// Совместимость текущего пользователя с другим пользователем.
+    /// </summary>
+    [HttpGet("compatibility/{userId:guid}")]
+    [ProducesResponseType(typeof(CompatibilityDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CompatibilityDto>> GetCompatibilityAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        CompatibilityDto compatibility = await _astrologyService.GetCompatibilityAsync(
+            User.GetUserId(),
+            userId,
+            cancellationToken);
+        return Ok(compatibility);
+    }
+
+    /// <summary>
     /// SVG натальной карты текущего пользователя.
     /// </summary>
     [HttpGet("me/chart")]
