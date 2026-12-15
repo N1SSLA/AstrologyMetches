@@ -62,8 +62,11 @@ public class ChatServiceTests
         // Совместимость посчитана только с основным партнёром; для остальных пар её ещё нет
         var astrologyApi = new Mock<IAstrologyModuleApi>();
         astrologyApi
-            .Setup(api => api.GetSavedCompatibilityPercentsAsync(_userId, It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Dictionary<Guid, int> { [_partnerId] = 87 });
+            .Setup(api => api.GetSavedCompatibilitiesAsync(_userId, It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, SavedCompatibilityContract>
+            {
+                [_partnerId] = new SavedCompatibilityContract(87, "Отличная пара")
+            });
 
         var mapperConfiguration = new MapperConfiguration(
             config => config.AddProfile<ChatMappingProfile>(), NullLoggerFactory.Instance);

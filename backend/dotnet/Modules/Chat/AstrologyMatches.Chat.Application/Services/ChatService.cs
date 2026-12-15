@@ -117,8 +117,8 @@ public class ChatService : IChatService
         List<Guid> partnerIds = matches.Select(m => m.PartnerUserId).ToList();
         IReadOnlyList<CandidateCardContract> partnerCards =
             await _profilesApi.GetCandidateCardsAsync(partnerIds, cancellationToken);
-        IReadOnlyDictionary<Guid, int> compatibilityPercents =
-            await _astrologyApi.GetSavedCompatibilityPercentsAsync(userId, partnerIds, cancellationToken);
+        IReadOnlyDictionary<Guid, SavedCompatibilityContract> compatibilities =
+            await _astrologyApi.GetSavedCompatibilitiesAsync(userId, partnerIds, cancellationToken);
 
         var items = new List<ChatListItemDto>();
         foreach (MatchInfo match in matches)
@@ -127,9 +127,7 @@ public class ChatService : IChatService
             Message? lastMessage = chat == null ? null : lastMessages.FirstOrDefault(m => m.ChatId == chat.Id);
             int unreadCount = chat == null ? 0 : unreadCounts.FirstOrDefault(u => u.ChatId == chat.Id)?.Count ?? 0;
             CandidateCardContract? partner = partnerCards.FirstOrDefault(p => p.UserId == match.PartnerUserId);
-            int? compatibilityPercent = compatibilityPercents.TryGetValue(match.PartnerUserId, out int percent)
-                ? percent
-                : null;
+            compatibilities.TryGetValue(match.PartnerUserId, out SavedCompatibilityContract? compatibility);
 
             items.Add(new ChatListItemDto(
                 match.MatchId,
@@ -137,7 +135,7 @@ public class ChatService : IChatService
                 partner?.ProfileId,
                 partner?.Name,
                 partner?.MainPhotoUrl,
-                compatibilityPercent,
+                compatibility?.MatchPercent,
                 lastMessage == null ? null : _mapper.Map<MessageDto>(lastMessage),
                 unreadCount,
                 lastMessage?.SentAt ?? match.CreatedAt));

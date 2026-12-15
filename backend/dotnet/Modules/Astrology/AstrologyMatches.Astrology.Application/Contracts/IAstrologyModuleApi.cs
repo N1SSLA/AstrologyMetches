@@ -25,10 +25,10 @@ public interface IAstrologyModuleApi
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Уже посчитанный % совместимости пользователя с каждым из партнёров (ключ — Id партнёра).
+    /// Уже посчитанная совместимость пользователя с каждым из партнёров (ключ — Id партнёра).
     /// AstroService не вызывает; пар, для которых расчёта ещё не было, в словаре нет.
     /// </summary>
-    Task<IReadOnlyDictionary<Guid, int>> GetSavedCompatibilityPercentsAsync(
+    Task<IReadOnlyDictionary<Guid, SavedCompatibilityContract>> GetSavedCompatibilitiesAsync(
         Guid userId,
         IReadOnlyCollection<Guid> partnerUserIds,
         CancellationToken cancellationToken);

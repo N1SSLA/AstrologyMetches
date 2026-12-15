@@ -202,16 +202,18 @@ public class MatchingService : IMatchingService
             cancellationToken);
         Dictionary<Guid, CandidateCardContract> cardsByUserId = cards.ToDictionary(card => card.UserId);
 
+        // Совместимость уже посчитана в момент мэтча, поэтому берём сохранённую одним запросом.
+        // Пересчёт через AstroService на каждый запрос списка ронял весь список, если у кого-то нет данных
+        // рождения или AstroService недоступен
+        IReadOnlyDictionary<Guid, SavedCompatibilityContract> compatibilities =
+            await _astrologyModuleApi.GetSavedCompatibilitiesAsync(userId, otherUserIds, cancellationToken);
+
         var result = new List<MatchDto>();
         foreach (Match match in matches)
         {
             Guid otherUserId = OtherUserId(match, userId);
             cardsByUserId.TryGetValue(otherUserId, out CandidateCardContract? card);
-
-            CompatibilityContract compatibility = await _astrologyModuleApi.GetCompatibilityAsync(
-                userId,
-                otherUserId,
-                cancellationToken);
+            compatibilities.TryGetValue(otherUserId, out SavedCompatibilityContract? compatibility);
 
             result.Add(new MatchDto
             {
@@ -221,8 +223,8 @@ public class MatchingService : IMatchingService
                 Age = card?.Age,
                 City = card?.City,
                 MainPhotoUrl = card?.MainPhotoUrl,
-                MatchPercent = compatibility.MatchPercent,
-                ScoreDescription = compatibility.ScoreDescription,
+                MatchPercent = compatibility?.MatchPercent,
+                ScoreDescription = compatibility?.Description ?? string.Empty,
                 MatchedAt = match.CreatedAt
             });
         }

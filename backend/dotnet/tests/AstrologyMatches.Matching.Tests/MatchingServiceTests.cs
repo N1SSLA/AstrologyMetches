@@ -64,6 +64,16 @@ public class MatchingServiceTests
                 ScoreDescription = "Отличная пара"
             });
 
+        _astrologyApi
+            .Setup(api => api.GetSavedCompatibilitiesAsync(
+                _userId,
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, SavedCompatibilityContract>
+            {
+                [_targetUserId] = new SavedCompatibilityContract(91, "Сохранённая оценка")
+            });
+
         _service = new MatchingService(
             _dbContext,
             _profilesApi.Object,
@@ -113,7 +123,31 @@ public class MatchingServiceTests
         MatchDto match = Assert.Single(matches);
         Assert.Equal(_targetUserId, match.UserId);
         Assert.Equal("Анна", match.Name);
-        Assert.Equal(88, match.MatchPercent);
+        Assert.Equal(91, match.MatchPercent);
+        Assert.Equal("Сохранённая оценка", match.ScoreDescription);
+
+        // Список не пересчитывает совместимость через AstroService
+        _astrologyApi.Verify(api => api.GetCompatibilityAsync(
+            It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetMatchesAsync_CompatibilityNotSaved_ReturnsMatchWithNullPercent()
+    {
+        await AddMatchWithTargetAsync();
+        _astrologyApi
+            .Setup(api => api.GetSavedCompatibilitiesAsync(
+                _targetUserId,
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, SavedCompatibilityContract>());
+
+        // Для этого пользователя сохранённой совместимости нет
+        IReadOnlyList<MatchDto> matches = await _service.GetMatchesAsync(_targetUserId, CancellationToken.None);
+
+        MatchDto match = Assert.Single(matches);
+        Assert.Null(match.MatchPercent);
+        Assert.Equal(string.Empty, match.ScoreDescription);
     }
 
     [Fact]

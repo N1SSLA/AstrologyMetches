@@ -151,6 +151,10 @@ AstroService запускается отдельно (по умолчанию `h
 - Загрузка — `POST api/profiles/me/photos`, `multipart/form-data`, поле `file`. Форматы JPEG, PNG, WebP, до 5 МБ, не больше 6 фото.
 - В ответах фото есть поле `url` — временная ссылка в MinIO, живёт 60 минут. Когда картинка перестала грузиться, запросите список фото заново (`GET api/profiles/me/photos` или `GET api/profiles/{profileId}/photos`).
 
+### Мэтчи
+
+`GET api/matching/matches` — активные мэтчи. `matchPercent` и `scoreDescription` — совместимость, посчитанная в момент мэтча; если её ещё не считали, `matchPercent` = `null`, а `scoreDescription` пустой. Свежая совместимость пары — `GET api/astrology/compatibility/{userId}` (пересчитывает через AstroService).
+
 ### Чат
 
 REST (`api/chat`), ключ чата — `matchId` (он есть сразу после мэтча, сам чат создаётся с первым сообщением):

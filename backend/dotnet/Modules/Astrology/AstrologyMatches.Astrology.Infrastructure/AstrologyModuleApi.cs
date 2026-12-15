@@ -64,7 +64,7 @@ public class AstrologyModuleApi : IAstrologyModuleApi
         return Task.FromResult(noRecommendations);
     }
 
-    public async Task<IReadOnlyDictionary<Guid, int>> GetSavedCompatibilityPercentsAsync(
+    public async Task<IReadOnlyDictionary<Guid, SavedCompatibilityContract>> GetSavedCompatibilitiesAsync(
         Guid userId,
         IReadOnlyCollection<Guid> partnerUserIds,
         CancellationToken cancellationToken)
@@ -78,10 +78,13 @@ public class AstrologyModuleApi : IAstrologyModuleApi
             .Select(r => new
             {
                 PartnerUserId = r.UserAId == userId ? r.UserBId : r.UserAId,
-                MatchPercent = r.Score!.MatchPercent
+                MatchPercent = r.Score!.MatchPercent,
+                Description = r.Score!.Description
             })
             .ToListAsync(cancellationToken);
 
-        return savedScores.ToDictionary(s => s.PartnerUserId, s => s.MatchPercent);
+        return savedScores.ToDictionary(
+            s => s.PartnerUserId,
+            s => new SavedCompatibilityContract(s.MatchPercent, s.Description));
     }
 }
