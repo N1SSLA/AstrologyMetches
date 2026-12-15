@@ -1,14 +1,9 @@
-from database import Base, engine, SessionLocal, AspectInterpretation, AspectTemplate
+from database import Base, engine, SessionLocal, AspectInterpretation, AspectTemplate, CityCache
 
 
 def seed_data():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
-
-    # Если данные уже есть, повторно не заливаем
-    if db.query(AspectTemplate).first():
-        db.close()
-        return
 
     # Резервные шаблоны по типу аспекта
     templates = [
@@ -199,7 +194,21 @@ def seed_data():
         ),
     ]
 
-    db.add_all(templates + specials)
+    # Города для офлайн-проверки сервиса и стабильных тестов
+    cities = [
+        CityCache(city_query="куеда", lat="56.4267", lng="55.5942", tz_str="Asia/Yekaterinburg"),
+        CityCache(city_query="менделеево", lat="56.0394", lng="37.2364", tz_str="Europe/Moscow"),
+        CityCache(city_query="пермь", lat="58.0105", lng="56.2502", tz_str="Asia/Yekaterinburg"),
+        CityCache(city_query="москва", lat="55.7558", lng="37.6173", tz_str="Europe/Moscow"),
+        CityCache(city_query="санкт-петербург", lat="59.9343", lng="30.3351", tz_str="Europe/Moscow"),
+        CityCache(city_query="новосибирск", lat="55.0084", lng="82.9357", tz_str="Asia/Novosibirsk"),
+    ]
+
+    if not db.query(AspectTemplate).first():
+        db.add_all(templates + specials)
+    if not db.query(CityCache).first():
+        db.add_all(cities)
+
     db.commit()
     db.close()
 
