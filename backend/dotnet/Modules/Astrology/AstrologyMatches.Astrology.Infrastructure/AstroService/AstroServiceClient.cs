@@ -46,6 +46,28 @@ public class AstroServiceClient : IAstroServiceClient
         return await response.Content.ReadAsByteArrayAsync(cancellationToken);
     }
 
+    public async Task<AstroCompatibilityResponse> GetCompatibilityAsync(
+        AstroBirthData userA,
+        AstroBirthData userB,
+        CancellationToken cancellationToken)
+    {
+        var request = new AstroCompatibilityRequest { UserA = userA, UserB = userB };
+
+        using HttpResponseMessage response = await _httpClient.PostAsJsonAsync(
+            "compatibility", request, JsonOptions, cancellationToken);
+
+        await EnsureSuccessAsync(response, cancellationToken);
+
+        AstroCompatibilityResponse? result = await response.Content
+            .ReadFromJsonAsync<AstroCompatibilityResponse>(JsonOptions, cancellationToken);
+        if (result == null)
+        {
+            throw new InvalidOperationException("AstroService вернул пустой ответ на расчёт совместимости.");
+        }
+
+        return result;
+    }
+
     private static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         if (response.IsSuccessStatusCode)
@@ -56,7 +78,7 @@ public class AstroServiceClient : IAstroServiceClient
         // 400 и 422 у AstroService означают неверные данные рождения (например, город не найден)
         if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.UnprocessableEntity)
         {
-            throw new ValidationException("AstroService не смог рассчитать карту: проверьте город и дату рождения.");
+            throw new ValidationException("AstroService не смог выполнить расчёт: проверьте город и дату рождения.");
         }
 
         throw new HttpRequestException(

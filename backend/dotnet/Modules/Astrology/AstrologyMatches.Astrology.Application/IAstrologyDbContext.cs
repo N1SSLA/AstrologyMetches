@@ -10,5 +10,7 @@ public interface IAstrologyDbContext
 {
     DbSet<NatalChart> NatalCharts { get; }
 
+    DbSet<CompatibilityReport> CompatibilityReports { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 }

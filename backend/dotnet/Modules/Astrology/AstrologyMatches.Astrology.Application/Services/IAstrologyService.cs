@@ -16,4 +16,9 @@ public interface IAstrologyService
     /// Возвращает SVG натальной карты пользователя.
     /// </summary>
     Task<byte[]> GetMyChartSvgAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Считает и сохраняет совместимость двух пользователей.
+    /// </summary>
+    Task<CompatibilityDto> GetCompatibilityAsync(Guid userAId, Guid userBId, CancellationToken cancellationToken);
 }

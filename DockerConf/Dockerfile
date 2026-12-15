@@ -36,7 +36,13 @@ RUN mkdir -p /bundles \
         --project backend/dotnet/Modules/Astrology/AstrologyMatches.Astrology.Infrastructure \
         --startup-project backend/dotnet/Host/AstrologyMatches.Api \
         --configuration Release \
-        --output /bundles/astrology
+        --output /bundles/astrology \
+    && dotnet ef migrations bundle \
+        --context MatchingDbContext \
+        --project backend/dotnet/Modules/Matching/AstrologyMatches.Matching.Infrastructure \
+        --startup-project backend/dotnet/Host/AstrologyMatches.Api \
+        --configuration Release \
+        --output /bundles/matching
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS final
 WORKDIR /app

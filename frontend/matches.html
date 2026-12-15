@@ -50,59 +50,24 @@
       <div class="demo-banner" role="note">
         <span aria-hidden="true">✦</span>
         <span>
-          <strong>Демо-режим.</strong> Модуль Chat ещё не добавлен в API, поэтому диалоги и сообщения
-          ниже — примеры. Отправленные сообщения сохраняются только в этой вкладке.
+          <strong>Мэтчи загружаются из API.</strong> Модуль чата пока не подключён, поэтому переписка
+          в окне справа появится позже.
         </span>
       </div>
 
       <div class="chat-layout">
         <section class="panel chat-list-panel" id="chatListPanel" aria-label="Диалоги">
           <h2>Диалоги</h2>
-
-          <button class="chat-row" type="button" data-chat-id="alice">
-            <span class="avatar">А</span>
-            <span class="chat-main">
-              <span class="chat-name">Алиса, 24</span>
-              <span class="chat-msg">Привет! У нас Луна в одном знаке ✦</span>
-            </span>
-            <span class="chat-side">
-              <span class="chat-time">21:14</span>
-              <span class="score-pill">92%</span>
-            </span>
-          </button>
-
-          <button class="chat-row" type="button" data-chat-id="dmitry">
-            <span class="avatar">Д</span>
-            <span class="chat-main">
-              <span class="chat-name">Дмитрий, 27</span>
-              <span class="chat-msg">Взаимный мэтч — начните диалог</span>
-            </span>
-            <span class="chat-side">
-              <span class="chat-time">вчера</span>
-              <span class="score-pill">89%</span>
-            </span>
-          </button>
-
-          <button class="chat-row" type="button" data-chat-id="masha">
-            <span class="avatar">М</span>
-            <span class="chat-main">
-              <span class="chat-name">Маша, 26</span>
-              <span class="chat-msg">Обсудим наши натальные карты?</span>
-            </span>
-            <span class="chat-side">
-              <span class="chat-time">пн</span>
-              <span class="score-pill">78%</span>
-            </span>
-          </button>
+          <div id="chatList"></div>
         </section>
 
         <section class="panel chat-window" id="chatWindow" aria-label="Диалог">
           <div class="chat-window-head">
             <button class="chat-back" id="chatBack" type="button" aria-label="Назад к диалогам">←</button>
-            <div class="avatar avatar--sm" id="chatAvatar">А</div>
+            <div class="avatar avatar--sm" id="chatAvatar">✦</div>
             <div>
-              <div class="chat-name" id="chatName">Алиса, 24</div>
-              <div class="chat-status" id="chatStatus">92% совместимость · демо-режим</div>
+              <div class="chat-name" id="chatName">Выберите мэтч</div>
+              <div class="chat-status" id="chatStatus">Здесь появится совместимость</div>
             </div>
           </div>
 
@@ -111,8 +76,8 @@
           <form class="composer" id="composer">
             <label class="visually-hidden" for="messageInput">Сообщение</label>
             <input id="messageInput" name="message" type="text" maxlength="2000"
-                   placeholder="Написать сообщение..." autocomplete="off">
-            <button class="btn btn-primary" type="submit">Отправить</button>
+                   placeholder="Чат пока не подключён" autocomplete="off" disabled>
+            <button class="btn btn-primary" id="sendButton" type="submit" disabled>Отправить</button>
           </form>
         </section>
       </div>
@@ -120,24 +85,7 @@
       <section class="new-matches">
         <div class="panel">
           <h2>Новые мэтчи</h2>
-          <div class="avatar-strip">
-            <div class="strip-item" data-stub="Заглушка: профиль кандидата">
-              <div class="avatar">А</div>
-              <span>Алиса</span>
-            </div>
-            <div class="strip-item" data-stub="Заглушка: профиль кандидата">
-              <div class="avatar">Д</div>
-              <span>Дмитрий</span>
-            </div>
-            <div class="strip-item" data-stub="Заглушка: профиль кандидата">
-              <div class="avatar">М</div>
-              <span>Маша</span>
-            </div>
-            <div class="strip-item" data-stub="Заглушка: профиль кандидата">
-              <div class="avatar">К</div>
-              <span>Кира</span>
-            </div>
-          </div>
+          <div class="avatar-strip" id="newMatchesStrip"></div>
         </div>
       </section>
     </div>

@@ -14,4 +14,12 @@ public interface IAstroServiceClient
     /// Просит AstroService нарисовать SVG натальной карты.
     /// </summary>
     Task<byte[]> GetChartSvgAsync(AstroBirthData birthData, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Просит AstroService рассчитать совместимость двух людей.
+    /// </summary>
+    Task<AstroCompatibilityResponse> GetCompatibilityAsync(
+        AstroBirthData userA,
+        AstroBirthData userB,
+        CancellationToken cancellationToken);
 }

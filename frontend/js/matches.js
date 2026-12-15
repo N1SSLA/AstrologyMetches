@@ -1,52 +1,19 @@
-// Страница «Мэтчи» пока работает в демо-режиме: модуля Chat в API ещё нет,
-// поэтому диалоги и новые сообщения хранятся только в памяти вкладки.
+// Мэтчи загружаются из API Matching. Чат пока не подключён: окно переписки показывает заглушку.
 
-const demoChats = {
-  alice: {
-    name: 'Алиса, 24',
-    avatar: 'А',
-    score: 92,
-    time: '21:14',
-    messages: [
-      { from: 'them', text: 'Привет! У нас Луна в одном знаке ✦', time: '21:14' },
-      { from: 'me', text: 'Правда? Тогда нам точно стоит познакомиться)', time: '21:16' },
-      { from: 'them', text: 'Согласна. Расскажешь, что тебя вдохновляет?', time: '21:20' }
-    ]
-  },
-  dmitry: {
-    name: 'Дмитрий, 27',
-    avatar: 'Д',
-    score: 89,
-    time: 'вчера',
-    messages: []
-  },
-  masha: {
-    name: 'Маша, 26',
-    avatar: 'М',
-    score: 78,
-    time: 'пн',
-    messages: [
-      { from: 'them', text: 'Обсудим наши натальные карты?', time: '18:40' }
-    ]
-  }
-};
-
+const chatList = document.getElementById('chatList');
+const newMatchesStrip = document.getElementById('newMatchesStrip');
 const chatListPanel = document.getElementById('chatListPanel');
 const chatWindow = document.getElementById('chatWindow');
-const chatRows = document.querySelectorAll('.chat-row[data-chat-id]');
 const chatAvatar = document.getElementById('chatAvatar');
 const chatName = document.getElementById('chatName');
 const chatStatus = document.getElementById('chatStatus');
 const messageList = document.getElementById('messageList');
-const composer = document.getElementById('composer');
-const messageInput = document.getElementById('messageInput');
 const chatBack = document.getElementById('chatBack');
 const mobileQuery = window.matchMedia('(max-width: 900px)');
 
-let selectedChatId = null;
+let matches = [];
 let chatOpenedOnMobile = false;
 
-// На узком экране показываем либо список диалогов, либо открытый чат.
 function applyLayout() {
   const isMobile = mobileQuery.matches;
   const showChat = !isMobile || chatOpenedOnMobile;
@@ -55,72 +22,143 @@ function applyLayout() {
   chatWindow.hidden = !showChat;
 }
 
-function createMessageElement(message) {
-  const bubble = document.createElement('div');
-  bubble.className = 'message ' + (message.from === 'me' ? 'message--me' : 'message--them');
-
-  const text = document.createElement('span');
-  text.textContent = message.text;
-  bubble.appendChild(text);
-
-  const time = document.createElement('span');
-  time.className = 'message-time';
-  time.textContent = message.time;
-  bubble.appendChild(time);
-
-  return bubble;
+function matchName(match) {
+  return match.age ? match.name + ', ' + match.age : match.name;
 }
 
-function renderMessages(chat) {
-  messageList.innerHTML = '';
+function matchInitial(name) {
+  return (name || '?').trim().charAt(0).toUpperCase();
+}
 
-  if (chat.messages.length === 0) {
+function formatMatchTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+
+  return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+}
+
+function renderChatList() {
+  chatList.innerHTML = '';
+
+  if (matches.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'message-list-empty';
-    empty.textContent = 'Сообщений пока нет. Начните диалог первым ✦';
-    messageList.appendChild(empty);
+    empty.textContent = 'У вас пока нет мэтчей. Поставьте лайк в ленте — при взаимной симпатии он появится здесь.';
+    chatList.appendChild(empty);
     return;
   }
 
-  chat.messages.forEach(function (message) {
-    messageList.appendChild(createMessageElement(message));
-  });
+  matches.forEach(function (match) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'chat-row';
+    row.dataset.matchId = match.matchId;
 
-  messageList.scrollTop = messageList.scrollHeight;
+    const avatar = document.createElement('span');
+    avatar.className = 'avatar';
+    avatar.textContent = matchInitial(match.name);
+
+    const main = document.createElement('span');
+    main.className = 'chat-main';
+
+    const name = document.createElement('span');
+    name.className = 'chat-name';
+    name.textContent = matchName(match);
+
+    const message = document.createElement('span');
+    message.className = 'chat-msg';
+    message.textContent = 'Взаимная симпатия — чат пока не подключён';
+
+    main.appendChild(name);
+    main.appendChild(message);
+
+    const side = document.createElement('span');
+    side.className = 'chat-side';
+
+    const time = document.createElement('span');
+    time.className = 'chat-time';
+    time.textContent = formatMatchTime(match.matchedAt);
+
+    const score = document.createElement('span');
+    score.className = 'score-pill';
+    score.textContent = match.matchPercent + '%';
+
+    side.appendChild(time);
+    side.appendChild(score);
+
+    row.appendChild(avatar);
+    row.appendChild(main);
+    row.appendChild(side);
+
+    row.addEventListener('click', function () {
+      openMatch(match.matchId, true);
+    });
+
+    chatList.appendChild(row);
+  });
 }
 
-function openChat(chatId, showOnMobile) {
-  const chat = demoChats[chatId];
-  if (!chat) {
+function renderNewMatches() {
+  newMatchesStrip.innerHTML = '';
+
+  matches.forEach(function (match) {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'strip-item';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.textContent = matchInitial(match.name);
+
+    const name = document.createElement('span');
+    name.textContent = match.name;
+
+    item.appendChild(avatar);
+    item.appendChild(name);
+
+    item.addEventListener('click', function () {
+      openMatch(match.matchId, true);
+      chatWindow.scrollIntoView({ block: 'start' });
+    });
+
+    newMatchesStrip.appendChild(item);
+  });
+}
+
+function openMatch(matchId, showOnMobile) {
+  const match = matches.find(function (item) {
+    return item.matchId === matchId;
+  });
+  if (!match) {
     return;
   }
 
-  selectedChatId = chatId;
   chatOpenedOnMobile = Boolean(showOnMobile);
 
-  chatRows.forEach(function (row) {
-    row.classList.toggle('is-active', row.dataset.chatId === chatId);
+  document.querySelectorAll('.chat-row[data-match-id]').forEach(function (row) {
+    row.classList.toggle('is-active', row.dataset.matchId === matchId);
   });
 
-  chatAvatar.textContent = chat.avatar;
-  chatName.textContent = chat.name;
-  chatStatus.textContent = chat.score + '% совместимость · демо-режим';
+  chatAvatar.textContent = matchInitial(match.name);
+  chatName.textContent = matchName(match);
+  chatStatus.textContent = match.matchPercent + '% совместимость'
+    + (match.city ? ' · ' + match.city : '');
 
-  renderMessages(chat);
+  messageList.innerHTML = '';
+  const placeholder = document.createElement('p');
+  placeholder.className = 'message-list-empty';
+  placeholder.textContent = 'Чат пока не подключён. Совместимость: ' + match.matchPercent + '% — '
+    + (match.scoreDescription || 'рассчитана по натальным картам') + '.';
+  messageList.appendChild(placeholder);
+
   applyLayout();
 
-  // На телефоне после выбора диалога прокручиваем страницу к окну чата,
-  // чтобы переписка и поле ввода были видны без ручной прокрутки.
   if (mobileQuery.matches && chatOpenedOnMobile) {
     chatWindow.scrollIntoView({ block: 'start' });
   }
 }
-
-chatRows.forEach(function (row) {
-  row.addEventListener('click', function () {
-    openChat(row.dataset.chatId, true);
-  });
-});
 
 chatBack.addEventListener('click', function () {
   chatOpenedOnMobile = false;
@@ -133,31 +171,25 @@ chatBack.addEventListener('click', function () {
 
 mobileQuery.addEventListener('change', applyLayout);
 
-composer.addEventListener('submit', function (event) {
-  event.preventDefault();
+async function loadMatches() {
+  try {
+    matches = await apiRequest('/api/matching/matches') || [];
+    renderChatList();
+    renderNewMatches();
 
-  const text = messageInput.value.trim();
-  if (!text || !selectedChatId) {
-    return;
+    if (matches.length > 0) {
+      openMatch(matches[0].matchId, false);
+    } else {
+      applyLayout();
+    }
+  } catch (error) {
+    chatList.innerHTML = '';
+    const empty = document.createElement('p');
+    empty.className = 'message-list-empty';
+    empty.textContent = error.message || 'Не удалось загрузить мэтчи.';
+    chatList.appendChild(empty);
+    showToast(error.message || 'Не удалось загрузить мэтчи.');
   }
+}
 
-  const chat = demoChats[selectedChatId];
-  const now = new Date();
-  const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-
-  chat.messages.push({ from: 'me', text: text, time: time });
-  chat.time = time;
-
-  const row = document.querySelector('.chat-row[data-chat-id="' + selectedChatId + '"]');
-  if (row) {
-    row.querySelector('.chat-msg').textContent = text;
-    row.querySelector('.chat-time').textContent = time;
-  }
-
-  messageInput.value = '';
-  renderMessages(chat);
-  showToast('Демо-режим: сообщение осталось только в этой вкладке');
-});
-
-// На компьютере сразу открываем первый диалог, на телефоне — список диалогов.
-openChat(Object.keys(demoChats)[0], false);
+loadMatches();

@@ -1,5 +1,6 @@
 using AstrologyMatches.Astrology.Application;
 using AstrologyMatches.Astrology.Application.AstroService;
+using AstrologyMatches.Astrology.Application.Contracts;
 using AstrologyMatches.Astrology.Application.Services;
 using AstrologyMatches.Astrology.Infrastructure.AstroService;
 using AstrologyMatches.Astrology.Infrastructure.Persistence;
@@ -29,6 +30,7 @@ public static class AstrologyModule
         AddAstroServiceClient(services, configuration);
 
         services.AddScoped<IAstrologyService, AstrologyService>();
+        services.AddScoped<IAstrologyModuleApi, AstrologyModuleApi>();
 
         services.AddAutoMapper(config => config.AddProfile<AstrologyMappingProfile>());
 
