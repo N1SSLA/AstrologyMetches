@@ -1,5 +1,6 @@
 using AstrologyMatches.Notifications.Application;
 using AstrologyMatches.Notifications.Application.Contracts;
+using AstrologyMatches.Notifications.Application.Services;
 using AstrologyMatches.Notifications.Infrastructure.Contracts;
 using AstrologyMatches.Notifications.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ namespace AstrologyMatches.Notifications.Infrastructure;
 public static class NotificationsModule
 {
     /// <summary>
-    /// Регистрирует всё, что нужно модулю Notifications: DbContext и публичный API для других модулей.
+    /// Регистрирует всё, что нужно модулю Notifications: DbContext, сервис, публичный API для других модулей и маппинг.
     /// </summary>
     public static IServiceCollection AddNotificationsModule(this IServiceCollection services, IConfiguration configuration)
     {
@@ -25,7 +26,10 @@ public static class NotificationsModule
             .UseSnakeCaseNamingConvention());
         services.AddScoped<INotificationsDbContext>(provider => provider.GetRequiredService<NotificationsDbContext>());
 
+        services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<INotificationsModuleApi, NotificationsModuleApi>();
+
+        services.AddAutoMapper(config => config.AddProfile<NotificationsMappingProfile>());
 
         return services;
     }

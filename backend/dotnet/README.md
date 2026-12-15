@@ -117,7 +117,7 @@ Modules/Profiles/...             анкета, данные рождения и 
 Modules/Astrology/...            натальная карта и совместимость через AstroService (api/astrology/...)
 Modules/Matching/...             лента кандидатов, свайпы и мэтчи (api/matching/...)
 Modules/Chat/...                 чаты по мэтчам: список и история (api/chat/...), сообщения через SignalR (/hubs/chat)
-Modules/Notifications/...        уведомления; пока только INotificationsModuleApi для других модулей
+Modules/Notifications/...        уведомления: список, счётчик, прочтение (api/notifications); INotificationsModuleApi для других модулей
 tests/AstrologyMatches.<Модуль>.Tests
 ```
 
