@@ -76,6 +76,11 @@ function renderAuthState() {
 
 renderAuthState();
 
+// На страницах с data-require-auth без сессии отправляем на вход.
+if (document.body.dataset.requireAuth !== undefined && !getSession()) {
+  window.location.replace('login.html');
+}
+
 // Временные заглушки для экранов, которые ещё не подключены к API.
 document.querySelectorAll('form[data-stub]').forEach(function (form) {
   form.addEventListener('submit', function (event) {

@@ -32,6 +32,42 @@ services:
       - "9000:9000"
       - "9001:9001"
     networks:
+      astro-net:
+        # По этому имени API подписывает ссылки, а браузер сам открывает *.localhost на 127.0.0.1
+        aliases:
+          - minio.localhost
+
+  astro:
+    build:
+      context: ./astro_service
+      dockerfile: Dockerfile
+    image: ${ASTRO_IMAGE:-astrology-astro:latest}
+    container_name: astro-service
+    restart: unless-stopped
+    environment:
+      ASTRO_DB_PATH: /data/astro_content.db
+    volumes:
+      - astro-data:/data
+    networks:
+      - astro-net
+
+  migrate:
+    image: ${API_IMAGE:-astrology-api:latest}
+    container_name: astro-migrate
+    entrypoint: ["/bin/sh", "/app/migrate.sh"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Database: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-astrology_matches};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}"
+      # Бандлы миграций собирают хост приложения, поэтому нужны те же обязательные настройки.
+      Jwt__Key: ${JWT_KEY:?JWT_KEY is required (минимум 32 символа)}
+      Minio__Endpoint: ${MINIO_ENDPOINT:-minio.localhost:9000}
+      Minio__AccessKey: ${MINIO_USER:-minioadmin}
+      Minio__SecretKey: ${MINIO_PASSWORD:-minioadmin}
+      AstroService__BaseUrl: http://astro:8000
+    networks:
       - astro-net
 
   api:
@@ -46,14 +82,19 @@ services:
         condition: service_healthy
       minio:
         condition: service_started
+      astro:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__Database: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-astrology_matches};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}"
-      Jwt__Key: ${JWT_KEY}
-      Minio__Endpoint: ${MINIO_ENDPOINT:-minio:9000}
+      Jwt__Key: ${JWT_KEY:?JWT_KEY is required (минимум 32 символа)}
+      Minio__Endpoint: ${MINIO_ENDPOINT:-minio.localhost:9000}
       Minio__AccessKey: ${MINIO_USER:-minioadmin}
       Minio__SecretKey: ${MINIO_PASSWORD:-minioadmin}
+      AstroService__BaseUrl: http://astro:8000
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 10s
@@ -63,9 +104,14 @@ services:
       - astro-net
 
   frontend:
-    image: nginx:alpine
+    image: nginx:1.30.9-alpine
     container_name: astro-frontend
     restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
     volumes:
       - ./DockerConf/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./frontend:/usr/share/nginx/html:ro
@@ -73,21 +119,25 @@ services:
       - astro-net
 
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.12.0
     container_name: astro-metch
     restart: unless-stopped
     command: tunnel --no-autoupdate --protocol http2 --edge-ip-version 4 run
     environment:
-      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
       api:
         condition: service_healthy
+    # Локально туннель не нужен: docker compose --profile tunnel up
+    profiles:
+      - tunnel
     networks:
       - astro-net
 
 volumes:
   astro-pg-data:
   astro-minio-data:
+  astro-data:
 
 networks:
   astro-net:
