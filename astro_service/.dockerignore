@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.db
+.venv/
+.pytest_cache/
+tests/
+Documentation_Astro_Service-v5.docx
+Interfeysy_Teamwork-Веб-интерфейс.jpg

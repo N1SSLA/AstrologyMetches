@@ -108,6 +108,11 @@ def health_check():
         "docs_url": "/docs",
     }
 
+
+@app.get("/health", summary="Проверка работоспособности для Docker")
+def health():
+    return {"status": "ok"}
+
 """
 # --- Эндпоинт 1: Главные аспекты о человеке ---
 @app.post("/profile", summary="Получить астрологический профиль пользователя")

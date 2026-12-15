@@ -1,7 +1,15 @@
+import os
+from pathlib import Path
+
 from sqlalchemy import create_engine, Column, Integer, String, Text, UniqueConstraint, or_, and_
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 
-DATABASE_URL = "sqlite:///./astro_content.db"
+# По умолчанию БД лежит рядом с сервисом, а в Docker путь задаётся через ASTRO_DB_PATH
+DEFAULT_DB_PATH = Path(__file__).resolve().parent / "astro_content.db"
+DATABASE_PATH = Path(os.getenv("ASTRO_DB_PATH", DEFAULT_DB_PATH)).expanduser().resolve()
+DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
 
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

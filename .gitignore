@@ -30,6 +30,13 @@ coverage/
 npm-debug.log*
 yarn-error.log*
 
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+astro_service/*.db
+
 # ОС и служебные файлы
 .DS_Store
 Thumbs.db
