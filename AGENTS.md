@@ -178,6 +178,8 @@ dotnet user-secrets set "Minio:AccessKey" "<логин MinIO>" --project backend
 dotnet user-secrets set "Minio:SecretKey" "<пароль MinIO>" --project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context UsersDbContext --project backend/dotnet/Modules/Users/AstrologyMatches.Users.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context ProfilesDbContext --project backend/dotnet/Modules/Profiles/AstrologyMatches.Profiles.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
+dotnet ef database update --context AstrologyDbContext --project backend/dotnet/Modules/Astrology/AstrologyMatches.Astrology.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
+dotnet ef database update --context NotificationsDbContext --project backend/dotnet/Modules/Notifications/AstrologyMatches.Notifications.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet build backend/dotnet
 dotnet test backend/dotnet
 dotnet run --project backend/dotnet/Host/AstrologyMatches.Api --launch-profile http

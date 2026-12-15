@@ -88,6 +88,7 @@ dotnet tool restore
 dotnet ef database update --context UsersDbContext --project backend/dotnet/Modules/Users/AstrologyMatches.Users.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context ProfilesDbContext --project backend/dotnet/Modules/Profiles/AstrologyMatches.Profiles.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context AstrologyDbContext --project backend/dotnet/Modules/Astrology/AstrologyMatches.Astrology.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
+dotnet ef database update --context NotificationsDbContext --project backend/dotnet/Modules/Notifications/AstrologyMatches.Notifications.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 ```
 
 Новая миграция:
@@ -116,6 +117,7 @@ Shared/AstrologyMatches.Shared   общие исключения, настрой
 Modules/Users/...                регистрация, вход, аккаунт (api/users)
 Modules/Profiles/...             анкета, данные рождения и фото (api/profiles/me, api/profiles/.../photos)
 Modules/Astrology/...            натальная карта через AstroService (api/astrology/me/...)
+Modules/Notifications/...        уведомления; пока только INotificationsModuleApi для других модулей
 tests/AstrologyMatches.<Модуль>.Tests
 ```
 
