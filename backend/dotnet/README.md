@@ -86,6 +86,7 @@ dotnet ef database update --context ProfilesDbContext --project backend/dotnet/M
 dotnet ef database update --context AstrologyDbContext --project backend/dotnet/Modules/Astrology/AstrologyMatches.Astrology.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context MatchingDbContext --project backend/dotnet/Modules/Matching/AstrologyMatches.Matching.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 dotnet ef database update --context NotificationsDbContext --project backend/dotnet/Modules/Notifications/AstrologyMatches.Notifications.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
+dotnet ef database update --context ChatDbContext --project backend/dotnet/Modules/Chat/AstrologyMatches.Chat.Infrastructure --startup-project backend/dotnet/Host/AstrologyMatches.Api
 ```
 
 Новая миграция:
@@ -115,8 +116,27 @@ Modules/Users/...                регистрация, вход, аккаун�
 Modules/Profiles/...             анкета, данные рождения и фото (api/profiles/me, api/profiles/.../photos)
 Modules/Astrology/...            натальная карта и совместимость через AstroService (api/astrology/...)
 Modules/Matching/...             лента кандидатов, свайпы и мэтчи (api/matching/...)
+Modules/Chat/...                 чаты по мэтчам: список и история (api/chat/...), сообщения через SignalR (/hubs/chat)
 Modules/Notifications/...        уведомления; пока только INotificationsModuleApi для других модулей
 tests/AstrologyMatches.<Модуль>.Tests
 ```
 
 AstroService запускается отдельно (по умолчанию `http://127.0.0.1:8000`), его адрес задаётся в `AstroService:BaseUrl` (`appsettings.json`). В Docker Compose адрес `http://astro:8000` и AstroService поднимается автоматически.
+
+## Чат (SignalR) для фронта
+
+Хаб: `/hubs/chat`, только с JWT. WebSocket не передаёт заголовок `Authorization`, поэтому токен передаётся в query: клиент `@microsoft/signalr` делает это сам, если задать `accessTokenFactory`.
+
+| Вызов клиента | Что делает |
+|---|---|
+| `JoinChatAsync(matchId)` | войти в чат мэтча при открытии экрана, чтобы получать новые сообщения |
+| `LeaveChatAsync(matchId)` | выйти из чата при закрытии экрана |
+| `SendMessageAsync(matchId, body)` | сохранить сообщение и разослать участникам |
+
+| Событие сервера | Данные |
+|---|---|
+| `MessageReceived` | `MessageDto` (`id`, `chatId`, `senderId`, `body`, `sentAt`, `readAt`) |
+
+Ошибки (нет доступа к чату, пустое сообщение) приходят клиенту как ошибка вызова с понятным текстом. После переподключения (`onreconnected`) клиент снова вызывает `JoinChatAsync`.
+
+REST (`api/chat`): `GET chats` — список чатов, `GET chats/{matchId}/messages?before=&limit=50` — история, `POST chats/{matchId}/read` — отметить прочитанным.

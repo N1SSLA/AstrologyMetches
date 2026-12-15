@@ -1,6 +1,8 @@
 using AstrologyMatches.Api.Extensions;
 using AstrologyMatches.Api.Middleware;
 using AstrologyMatches.Astrology.Infrastructure;
+using AstrologyMatches.Chat.Infrastructure;
+using AstrologyMatches.Chat.Infrastructure.Hubs;
 using AstrologyMatches.Notifications.Infrastructure;
 using AstrologyMatches.Matching.Infrastructure;
 using AstrologyMatches.Profiles.Infrastructure;
@@ -26,6 +28,7 @@ builder.Services.AddProfilesModule(builder.Configuration);
 builder.Services.AddAstrologyModule(builder.Configuration);
 builder.Services.AddNotificationsModule(builder.Configuration);
 builder.Services.AddMatchingModule(builder.Configuration);
+builder.Services.AddChatModule(builder.Configuration);
 
 // Статический фронтенд открыт с другого адреса, поэтому в разработке разрешаем кросс-доменные запросы
 if (builder.Environment.IsDevelopment())
@@ -58,6 +61,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<ChatHub>("/hubs/chat");
 app.MapHealthChecks("/health");
 
 app.Run();

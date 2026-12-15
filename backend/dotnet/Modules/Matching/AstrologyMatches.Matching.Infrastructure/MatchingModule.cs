@@ -1,5 +1,7 @@
 using AstrologyMatches.Matching.Application;
+using AstrologyMatches.Matching.Application.Contracts;
 using AstrologyMatches.Matching.Application.Services;
+using AstrologyMatches.Matching.Infrastructure.Contracts;
 using AstrologyMatches.Matching.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -25,6 +27,7 @@ public static class MatchingModule
         services.AddScoped<IMatchingDbContext>(provider => provider.GetRequiredService<MatchingDbContext>());
 
         services.AddScoped<IMatchingService, MatchingService>();
+        services.AddScoped<IMatchingModuleApi, MatchingModuleApi>();
 
         services.AddAutoMapper(config => config.AddProfile<MatchingMappingProfile>());
 
