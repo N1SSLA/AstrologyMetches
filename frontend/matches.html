@@ -27,7 +27,7 @@
           <label class="search">
             <input type="search" placeholder="Поиск" aria-label="Поиск">
           </label>
-          <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+          <a class="btn btn-dark btn-sm js-login" href="login.html">Войти</a>
         </div>
       </nav>
 
@@ -35,7 +35,7 @@
         <label class="search">
           <input type="search" placeholder="Поиск" aria-label="Поиск">
         </label>
-        <a class="btn btn-dark btn-sm" href="#" data-stub="Заглушка: экран входа появится позже">Войти</a>
+        <a class="btn btn-dark btn-sm js-login" href="login.html">Войти</a>
       </div>
     </div>
   </header>
@@ -47,52 +47,74 @@
         <p>Взаимные симпатии и диалоги с людьми, с которыми совпали звёзды.</p>
       </div>
 
-      <div class="matches-layout">
-        <section class="panel">
+      <div class="demo-banner" role="note">
+        <span aria-hidden="true">✦</span>
+        <span>
+          <strong>Демо-режим.</strong> Модуль Chat ещё не добавлен в API, поэтому диалоги и сообщения
+          ниже — примеры. Отправленные сообщения сохраняются только в этой вкладке.
+        </span>
+      </div>
+
+      <div class="chat-layout">
+        <section class="panel chat-list-panel" id="chatListPanel" aria-label="Диалоги">
           <h2>Диалоги</h2>
 
-          <div class="chat-row" data-stub="Заглушка: чат откроется после подключения SignalR">
-            <div class="avatar">А</div>
-            <div class="chat-main">
-              <div class="chat-name">Алиса, 24</div>
-              <div class="chat-msg">Привет! У нас Луна в одном знаке ✦</div>
-            </div>
-            <div class="chat-side">
+          <button class="chat-row" type="button" data-chat-id="alice">
+            <span class="avatar">А</span>
+            <span class="chat-main">
+              <span class="chat-name">Алиса, 24</span>
+              <span class="chat-msg">Привет! У нас Луна в одном знаке ✦</span>
+            </span>
+            <span class="chat-side">
               <span class="chat-time">21:14</span>
               <span class="score-pill">92%</span>
-            </div>
-          </div>
+            </span>
+          </button>
 
-          <div class="chat-row" data-stub="Заглушка: чат откроется после подключения SignalR">
-            <div class="avatar">Д</div>
-            <div class="chat-main">
-              <div class="chat-name">Дмитрий, 27</div>
-              <div class="chat-msg">Взаимный мэтч — начните диалог</div>
-            </div>
-            <div class="chat-side">
+          <button class="chat-row" type="button" data-chat-id="dmitry">
+            <span class="avatar">Д</span>
+            <span class="chat-main">
+              <span class="chat-name">Дмитрий, 27</span>
+              <span class="chat-msg">Взаимный мэтч — начните диалог</span>
+            </span>
+            <span class="chat-side">
               <span class="chat-time">вчера</span>
               <span class="score-pill">89%</span>
-            </div>
-          </div>
+            </span>
+          </button>
 
-          <div class="chat-row" data-stub="Заглушка: чат откроется после подключения SignalR">
-            <div class="avatar">М</div>
-            <div class="chat-main">
-              <div class="chat-name">Маша, 26</div>
-              <div class="chat-msg">Обсудим наши натальные карты?</div>
-            </div>
-            <div class="chat-side">
+          <button class="chat-row" type="button" data-chat-id="masha">
+            <span class="avatar">М</span>
+            <span class="chat-main">
+              <span class="chat-name">Маша, 26</span>
+              <span class="chat-msg">Обсудим наши натальные карты?</span>
+            </span>
+            <span class="chat-side">
               <span class="chat-time">пн</span>
               <span class="score-pill">78%</span>
-            </div>
-          </div>
+            </span>
+          </button>
         </section>
 
-        <aside class="panel chat-preview">
-          <span class="big-star">✦</span>
-          <h2>Выберите диалог</h2>
-          <p>История сообщений и новые ответы появятся здесь, когда будет готов модуль Chat.</p>
-        </aside>
+        <section class="panel chat-window" id="chatWindow" aria-label="Диалог">
+          <div class="chat-window-head">
+            <button class="chat-back" id="chatBack" type="button" aria-label="Назад к диалогам">←</button>
+            <div class="avatar avatar--sm" id="chatAvatar">А</div>
+            <div>
+              <div class="chat-name" id="chatName">Алиса, 24</div>
+              <div class="chat-status" id="chatStatus">92% совместимость · демо-режим</div>
+            </div>
+          </div>
+
+          <div class="message-list" id="messageList" aria-live="polite"></div>
+
+          <form class="composer" id="composer">
+            <label class="visually-hidden" for="messageInput">Сообщение</label>
+            <input id="messageInput" name="message" type="text" maxlength="2000"
+                   placeholder="Написать сообщение..." autocomplete="off">
+            <button class="btn btn-primary" type="submit">Отправить</button>
+          </form>
+        </section>
       </div>
 
       <section class="new-matches">
@@ -133,6 +155,8 @@
     </div>
   </footer>
 
+  <script src="js/api.js" defer></script>
   <script src="js/main.js" defer></script>
+  <script src="js/matches.js" defer></script>
 </body>
 </html>
