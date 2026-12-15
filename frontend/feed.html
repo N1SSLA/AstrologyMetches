@@ -7,7 +7,7 @@
   <meta name="description" content="Лента кандидатов AstroMatch: фильтры по возрасту, расстоянию и знаку зодиака, совместимость по натальной карте.">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body data-require-auth>
   <header class="site-header">
     <div class="container header-inner">
       <a class="logo" href="index.html"><span class="logo-star">✦</span>AstroMatch</a>
@@ -41,6 +41,16 @@
   </header>
 
   <main>
+    <div class="container">
+      <div class="demo-banner" role="note">
+        <span aria-hidden="true">✦</span>
+        <span>
+          <strong>Демо-режим.</strong> Модуль Matching ещё не добавлен в API, поэтому фильтры
+          и карточка кандидата ниже — примеры.
+        </span>
+      </div>
+    </div>
+
     <div class="container feed-layout">
       <section class="panel filters-panel">
         <h2>Фильтры</h2>

@@ -48,8 +48,13 @@ if (registerForm) {
       saveSession(auth, email);
       registerForm.reset();
       renderAuthState();
-      setFormMessage(successBox, 'Аккаунт создан. Вы вошли как ' + email + '.');
+      setFormMessage(successBox, 'Аккаунт создан. Переходим к профилю...');
       showToast('Добро пожаловать в AstroMatch ✦');
+
+      // После регистрации сразу заполняем данные рождения — без них не построить карту.
+      window.setTimeout(function () {
+        window.location.href = 'profile.html';
+      }, 600);
     } catch (error) {
       setFormMessage(errorBox, error.message);
     } finally {

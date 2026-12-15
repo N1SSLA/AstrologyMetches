@@ -7,9 +7,28 @@ ASP.NET Core Web API (.NET 10), модульный монолит. Правил�
 - .NET SDK 10
 - Docker (для PostgreSQL и MinIO)
 
-## Локальные PostgreSQL и MinIO
+## Запуск всего проекта через Docker Compose
 
-Пока devops не добавил `docker-compose.yml`, поднимаем контейнеры вручную. Пароли ниже подходят только для локальной разработки.
+Из корня репозитория:
+
+```
+cp .env.example .env
+# отредактируйте .env и задайте JWT_KEY (не короче 32 символов)
+docker compose up --build
+```
+
+- Фронтенд: http://localhost:8080
+- Swagger: http://localhost:8080/swagger (при `ASPNETCORE_ENVIRONMENT=Development`)
+- Health: http://localhost:8080/health
+- MinIO console: http://localhost:9001
+
+Compose сам поднимает PostgreSQL, MinIO и AstroService, применяет миграции отдельным сервисом `migrate` и запускает API. Остановить: `docker compose down`. Удалить данные: `docker compose down -v`.
+
+Туннель Cloudflare локально не запускается. При необходимости: `docker compose --profile tunnel up`.
+
+## Локальные PostgreSQL и MinIO без Compose
+
+Если нужны только PostgreSQL и MinIO, их можно поднять вручную. Пароли ниже подходят только для локальной разработки.
 
 Используемые Docker-образы (версии проверены 2026-11-16):
 
@@ -100,4 +119,4 @@ Modules/Astrology/...            натальная карта через AstroS
 tests/AstrologyMatches.<Модуль>.Tests
 ```
 
-AstroService запускается отдельно (по умолчанию `http://127.0.0.1:8000`), его адрес задаётся в `AstroService:BaseUrl` (`appsettings.json`).
+AstroService запускается отдельно (по умолчанию `http://127.0.0.1:8000`), его адрес задаётся в `AstroService:BaseUrl` (`appsettings.json`). В Docker Compose адрес `http://astro:8000` и AstroService поднимается автоматически.
