@@ -36,6 +36,21 @@ public class ProfileService : IProfileService
         return _mapper.Map<ProfileDto>(profile);
     }
 
+    public async Task<PublicProfileDto> GetPublicProfileAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        Profile? profile = await _dbContext.Profiles
+            .Include(p => p.BirthData)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
+        if (profile == null)
+        {
+            throw new NotFoundException("Профиль не найден.");
+        }
+
+        PublicProfileDto dto = _mapper.Map<PublicProfileDto>(profile);
+        return dto with { Age = CalculateAge(profile.BirthData?.DateOfBirth) };
+    }
+
     public async Task<ProfileDto> UpdateMyProfileAsync(
         Guid userId,
         UpdateProfileRequest request,
@@ -59,6 +74,13 @@ public class ProfileService : IProfileService
         {
             profile.Rename(request.Name);
         }
+
+        profile.UpdateDetails(
+            request.Bio?.Trim() ?? string.Empty,
+            request.Gender?.Trim() ?? string.Empty,
+            request.Interests?.Trim() ?? string.Empty,
+            request.LookingFor?.Trim() ?? string.Empty,
+            request.ResidenceCity?.Trim() ?? string.Empty);
 
         if (profile.BirthData == null)
         {
@@ -86,5 +108,22 @@ public class ProfileService : IProfileService
         _logger.LogInformation("Сохранён профиль {ProfileId} пользователя {UserId}", profile.Id, userId);
 
         return _mapper.Map<ProfileDto>(profile);
+    }
+
+    private static int? CalculateAge(DateOnly? dateOfBirth)
+    {
+        if (dateOfBirth == null)
+        {
+            return null;
+        }
+
+        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+        int age = today.Year - dateOfBirth.Value.Year;
+        if (dateOfBirth.Value > today.AddYears(-age))
+        {
+            age--;
+        }
+
+        return age;
     }
 }

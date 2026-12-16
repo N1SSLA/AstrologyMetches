@@ -143,6 +143,32 @@ public class AstrologyServiceTests
     }
 
     [Fact]
+    public async Task GetCityInfoAsync_ReturnsTimeZoneFromClient()
+    {
+        _astroClient
+            .Setup(client => client.GetCityInfoAsync("Пермь", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AstroCityInfoResponse
+            {
+                City = "Пермь",
+                Lat = 58.0105,
+                Lng = 56.2502,
+                TimeZone = "Asia/Yekaterinburg"
+            });
+
+        CityInfoDto result = await _service.GetCityInfoAsync(" Пермь ", CancellationToken.None);
+
+        Assert.Equal("Пермь", result.City);
+        Assert.Equal("Asia/Yekaterinburg", result.TimeZone);
+    }
+
+    [Fact]
+    public async Task GetCityInfoAsync_EmptyCity_ThrowsValidationException()
+    {
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            _service.GetCityInfoAsync("   ", CancellationToken.None));
+    }
+
+    [Fact]
     public async Task GetCompatibilityAsync_WithSelf_ThrowsValidationException()
     {
         await Assert.ThrowsAsync<ValidationException>(() =>

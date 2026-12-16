@@ -16,6 +16,11 @@ public interface IAstroServiceClient
     Task<byte[]> GetChartSvgAsync(AstroBirthData birthData, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Просит AstroService найти координаты и часовой пояс города.
+    /// </summary>
+    Task<AstroCityInfoResponse> GetCityInfoAsync(string city, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Просит AstroService рассчитать совместимость двух людей.
     /// </summary>
     Task<AstroCompatibilityResponse> GetCompatibilityAsync(

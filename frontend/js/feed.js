@@ -1,7 +1,13 @@
-// Реальная лента кандидатов из модуля Matching.
-// Фильтры слева пока только переключают внешний вид: API не поддерживает фильтрацию.
+// Лента кандидатов из модуля Matching с фильтрами.
 
 const candidatePhoto = document.getElementById('candidatePhoto');
+const photoPrev = document.getElementById('photoPrev');
+const photoNext = document.getElementById('photoNext');
+const candidateSegments = document.getElementById('candidateSegments');
+const candidateSettings = document.getElementById('candidateSettings');
+const filtersModal = document.getElementById('filtersModal');
+const filtersClose = document.getElementById('filtersClose');
+const filtersApply = document.getElementById('filtersApply');
 const candidateName = document.getElementById('candidateName');
 const candidateCity = document.getElementById('candidateCity');
 const candidateCompat = document.getElementById('candidateCompat');
@@ -14,15 +20,65 @@ const scoreRingProgress = document.getElementById('scoreRingProgress');
 const scoreValue = document.getElementById('scoreValue');
 const scoreDescription = document.getElementById('scoreDescription');
 const aspectsList = document.getElementById('aspectsList');
+const ageMin = document.getElementById('ageMin');
+const ageMax = document.getElementById('ageMax');
+const ageMinValue = document.getElementById('ageMinValue');
+const ageMaxValue = document.getElementById('ageMaxValue');
+const filterGender = document.getElementById('filterGender');
+const filterLookingFor = document.getElementById('filterLookingFor');
 
 const RING_LENGTH = 553;
 
 let candidates = [];
 let currentIndex = 0;
+let currentPhotoIndex = 0;
 let isSwiping = false;
 
 function currentCandidate() {
   return candidates[currentIndex] || null;
+}
+
+function candidatePhotoUrls(candidate) {
+  if (candidate && candidate.photoUrls && candidate.photoUrls.length > 0) {
+    return candidate.photoUrls;
+  }
+
+  return candidate && candidate.mainPhotoUrl ? [candidate.mainPhotoUrl] : [];
+}
+
+function renderCandidatePhoto() {
+  const urls = candidatePhotoUrls(currentCandidate());
+  const hasPhoto = urls.length > 0;
+
+  candidatePhoto.hidden = !hasPhoto;
+  photoPrev.hidden = urls.length < 2;
+  photoNext.hidden = urls.length < 2;
+
+  if (!hasPhoto) {
+    candidateSegments.innerHTML = '';
+    return;
+  }
+
+  currentPhotoIndex = (currentPhotoIndex + urls.length) % urls.length;
+  candidatePhoto.src = urls[currentPhotoIndex];
+  candidatePhoto.alt = 'Фото: ' + currentCandidate().name;
+
+  candidateSegments.innerHTML = '';
+  urls.forEach(function (url, index) {
+    const segment = document.createElement('span');
+    segment.className = index <= currentPhotoIndex ? 'segment is-done' : 'segment';
+    candidateSegments.appendChild(segment);
+  });
+}
+
+function showPhoto(step) {
+  const urls = candidatePhotoUrls(currentCandidate());
+  if (urls.length < 2) {
+    return;
+  }
+
+  currentPhotoIndex += step;
+  renderCandidatePhoto();
 }
 
 function setSwipeButtonsDisabled(disabled) {
@@ -83,6 +139,9 @@ function renderEmpty(message) {
   candidateCompat.textContent = '';
   candidateText.textContent = message;
   candidatePhoto.hidden = true;
+  photoPrev.hidden = true;
+  photoNext.hidden = true;
+  candidateSegments.innerHTML = '';
   candidateActions.hidden = true;
   setSwipeButtonsDisabled(true);
   renderCompatibility(0, '', []);
@@ -92,27 +151,26 @@ function renderCurrentCandidate() {
   const candidate = currentCandidate();
 
   if (!candidate) {
-    renderEmpty('Вы посмотрели всех доступных кандидатов. Загляните позже или обновите страницу.');
+    renderEmpty('Вы посмотрели всех доступных кандидатов или по выбранным фильтрам никого нет.');
     return;
   }
 
-  const name = candidate.age
-    ? candidate.name + ', ' + candidate.age
-    : candidate.name;
+  const titleParts = [candidate.name];
+  if (candidate.age) {
+    titleParts.push(candidate.age);
+  }
+  if (candidate.zodiacSign) {
+    titleParts.push(candidate.zodiacSign);
+  }
 
-  candidateName.textContent = name;
+  candidateName.textContent = titleParts.join(', ');
   candidateCity.textContent = candidate.city || 'Город не указан';
   candidateCompat.textContent = candidate.matchPercent + '%';
   candidateText.textContent = candidate.scoreDescription
     || 'Совместимость рассчитана по вашим натальным картам.';
 
-  if (candidate.mainPhotoUrl) {
-    candidatePhoto.src = candidate.mainPhotoUrl;
-    candidatePhoto.alt = 'Фото: ' + candidate.name;
-    candidatePhoto.hidden = false;
-  } else {
-    candidatePhoto.hidden = true;
-  }
+  currentPhotoIndex = 0;
+  renderCandidatePhoto();
 
   candidateActions.hidden = false;
   setSwipeButtonsDisabled(isSwiping);
@@ -154,15 +212,66 @@ async function swipe(decision) {
   }
 }
 
+function selectedValues(group) {
+  return Array.from(document.querySelectorAll('[data-group="' + group + '"].is-active'))
+    .map(function (button) {
+      return button.dataset.value || button.textContent.trim();
+    });
+}
+
+function buildFilterQuery() {
+  const params = new URLSearchParams();
+  params.set('minAge', ageMin.value);
+  params.set('maxAge', ageMax.value);
+
+  if (filterGender.value) {
+    params.set('gender', filterGender.value);
+  }
+
+  if (filterLookingFor.value) {
+    params.set('lookingFor', filterLookingFor.value);
+  }
+
+  const zodiacSigns = selectedValues('zodiac');
+  if (zodiacSigns.length > 0) {
+    params.set('zodiacSign', zodiacSigns[0]);
+  }
+
+  selectedValues('interest').forEach(function (interest) {
+    params.append('interests', interest);
+  });
+
+  return params.toString();
+}
+
 async function loadCandidates() {
   try {
-    candidates = await apiRequest('/api/matching/candidates') || [];
+    const query = buildFilterQuery();
+    candidates = await apiRequest('/api/matching/candidates?' + query) || [];
     currentIndex = 0;
     renderCurrentCandidate();
   } catch (error) {
     renderEmpty(error.message || 'Не удалось загрузить кандидатов.');
     showToast(error.message || 'Не удалось загрузить кандидатов.');
   }
+}
+
+function syncAgeControls(changedInput) {
+  let min = Number(ageMin.value);
+  let max = Number(ageMax.value);
+
+  if (min > max) {
+    if (changedInput === ageMin) {
+      max = min;
+      ageMax.value = String(max);
+    } else {
+      min = max;
+      ageMin.value = String(min);
+    }
+  }
+
+  ageMinValue.textContent = String(min);
+  ageMaxValue.textContent = String(max);
 }
 
 passButton.addEventListener('click', function () {
@@ -173,7 +282,45 @@ likeButton.addEventListener('click', function () {
   swipe('like');
 });
 
-loadCandidates();
+photoPrev.addEventListener('click', function () {
+  showPhoto(-1);
+});
+
+photoNext.addEventListener('click', function () {
+  showPhoto(1);
+});
+
+ageMin.addEventListener('input', function () {
+  syncAgeControls(ageMin);
+});
+
+ageMax.addEventListener('input', function () {
+  syncAgeControls(ageMax);
+});
+
+function openFilters() {
+  filtersModal.hidden = false;
+  filtersClose.focus();
+}
+
+function closeFilters() {
+  filtersModal.hidden = true;
+  candidateSettings.focus();
+}
+
+candidateSettings.addEventListener('click', openFilters);
+filtersClose.addEventListener('click', closeFilters);
+filtersApply.addEventListener('click', function () {
+  closeFilters();
+  loadCandidates();
+});
+filtersModal.querySelector('[data-close-filters]').addEventListener('click', closeFilters);
+
+document.addEventListener('keydown', function (event) {
+  if (event.key === 'Escape' && !filtersModal.hidden) {
+    closeFilters();
+  }
+});
 
 document.querySelectorAll('[data-group]').forEach(function (button) {
   button.addEventListener('click', function () {
@@ -191,3 +338,6 @@ document.querySelectorAll('[data-group]').forEach(function (button) {
     button.classList.toggle('is-active');
   });
 });
+
+syncAgeControls(null);
+loadCandidates();

@@ -1,8 +1,10 @@
+using AstrologyMatches.Astrology.Application;
 using AstrologyMatches.Astrology.Application.Contracts;
 using AstrologyMatches.Astrology.Application.Dtos;
 using AstrologyMatches.Matching.Application.Dtos;
 using AstrologyMatches.Matching.Application.Services;
 using AstrologyMatches.Matching.Domain;
+using AstrologyMatches.Notifications.Application.Contracts;
 using AstrologyMatches.Profiles.Application.Contracts;
 using AstrologyMatches.Shared.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -13,28 +15,35 @@ namespace AstrologyMatches.Matching.Application.Services;
 public class MatchingService : IMatchingService
 {
     private const int CandidateLimit = 40;
+    private const int CandidatePoolLimit = 500;
 
     private readonly IMatchingDbContext _dbContext;
     private readonly IProfilesModuleApi _profilesModuleApi;
     private readonly IAstrologyModuleApi _astrologyModuleApi;
+    private readonly INotificationsModuleApi _notificationsApi;
     private readonly ILogger<MatchingService> _logger;
 
     public MatchingService(
         IMatchingDbContext dbContext,
         IProfilesModuleApi profilesModuleApi,
         IAstrologyModuleApi astrologyModuleApi,
+        INotificationsModuleApi notificationsApi,
         ILogger<MatchingService> logger)
     {
         _dbContext = dbContext;
         _profilesModuleApi = profilesModuleApi;
         _astrologyModuleApi = astrologyModuleApi;
+        _notificationsApi = notificationsApi;
         _logger = logger;
     }
 
     public async Task<IReadOnlyList<CandidateDto>> GetCandidatesAsync(
         Guid userId,
+        CandidateFilterRequest filter,
         CancellationToken cancellationToken)
     {
+        ValidateFilter(filter);
+
         bool hasProfile = await _profilesModuleApi.UserHasProfileAsync(userId, cancellationToken);
         if (!hasProfile)
         {
@@ -59,11 +68,15 @@ public class MatchingService : IMatchingService
         IReadOnlyList<CandidateCardContract> cards = await _profilesModuleApi.GetCandidateCardsAsync(
             userId,
             excludedIds,
-            CandidateLimit,
+            CandidatePoolLimit,
             cancellationToken);
 
+        List<CandidateCardContract> filteredCards = ApplyFilters(cards, filter)
+            .Take(CandidateLimit)
+            .ToList();
+
         var candidates = new List<CandidateDto>();
-        foreach (CandidateCardContract card in cards)
+        foreach (CandidateCardContract card in filteredCards)
         {
             CompatibilityContract compatibility = await _astrologyModuleApi.GetCompatibilityAsync(
                 userId,
@@ -73,10 +86,15 @@ public class MatchingService : IMatchingService
             candidates.Add(new CandidateDto
             {
                 UserId = card.UserId,
+                ProfileId = card.ProfileId,
                 Name = card.Name,
                 Age = card.Age,
                 City = card.City,
+                ZodiacSign = card.DateOfBirth == null
+                    ? string.Empty
+                    : ZodiacSignHelper.GetRussianName(ZodiacSignHelper.GetSign(card.DateOfBirth.Value)),
                 MainPhotoUrl = card.MainPhotoUrl,
+                PhotoUrls = card.PhotoUrls,
                 MatchPercent = compatibility.MatchPercent,
                 ScoreDescription = compatibility.ScoreDescription,
                 Aspects = compatibility.Aspects.Select(ToAspectDto).ToList()
@@ -115,6 +133,10 @@ public class MatchingService : IMatchingService
             throw new NotFoundException("Кандидат не найден.");
         }
 
+        BirthDataContract? actorBirthData = await _profilesModuleApi.GetBirthDataAsync(
+            userId,
+            cancellationToken);
+
         DateTime now = DateTime.UtcNow;
         Swipe? swipe = await _dbContext.Swipes.FirstOrDefaultAsync(
             item => item.FromUserId == userId && item.ToUserId == request.TargetUserId,
@@ -145,6 +167,15 @@ public class MatchingService : IMatchingService
 
         if (!hasReciprocalLike)
         {
+            string actorName = actorBirthData?.Name ?? "Пользователь";
+            await TryNotifyAsync(
+                request.TargetUserId,
+                NotificationKind.NewLike,
+                "Новая симпатия",
+                actorName + " лайкнул(а) вашу анкету.",
+                userId,
+                matchId: null,
+                cancellationToken);
             return new SwipeResultDto { IsMatch = false };
         }
 
@@ -159,7 +190,8 @@ public class MatchingService : IMatchingService
             return new SwipeResultDto { IsMatch = false };
         }
 
-        if (match == null)
+        bool isNewMatch = match == null;
+        if (isNewMatch)
         {
             match = new Match(firstId, secondId, now);
             _dbContext.Matches.Add(match);
@@ -167,7 +199,29 @@ public class MatchingService : IMatchingService
         }
 
         _logger.LogInformation("Создан мэтч {MatchId} для пользователей {UserAId} и {UserBId}",
-            match.Id, firstId, secondId);
+            match!.Id, firstId, secondId);
+
+        if (isNewMatch)
+        {
+            string actorName = actorBirthData?.Name ?? "Пользователь";
+            await TryNotifyAsync(
+                request.TargetUserId,
+                NotificationKind.NewMatch,
+                "Новый мэтч",
+                "У вас взаимная симпатия с " + actorName + ".",
+                userId,
+                match.Id,
+                cancellationToken);
+
+            await TryNotifyAsync(
+                userId,
+                NotificationKind.NewMatch,
+                "Новый мэтч",
+                "У вас взаимная симпатия с " + targetBirthData.Name + ".",
+                request.TargetUserId,
+                match.Id,
+                cancellationToken);
+        }
 
         MatchDto matchDto = await BuildMatchDtoAsync(match, userId, cancellationToken);
         return new SwipeResultDto
@@ -219,6 +273,7 @@ public class MatchingService : IMatchingService
             {
                 MatchId = match.Id,
                 UserId = otherUserId,
+                ProfileId = card?.ProfileId,
                 Name = card?.Name ?? "Пользователь",
                 Age = card?.Age,
                 City = card?.City,
@@ -271,6 +326,7 @@ public class MatchingService : IMatchingService
         {
             MatchId = match.Id,
             UserId = otherUserId,
+            ProfileId = card?.ProfileId,
             Name = card?.Name ?? "Пользователь",
             Age = card?.Age,
             City = card?.City,
@@ -279,6 +335,92 @@ public class MatchingService : IMatchingService
             ScoreDescription = compatibility.ScoreDescription,
             MatchedAt = match.CreatedAt
         };
+    }
+
+    private static void ValidateFilter(CandidateFilterRequest filter)
+    {
+        if (filter.MinAge > filter.MaxAge)
+        {
+            throw new ValidationException("Минимальный возраст не может быть больше максимального.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.ZodiacSign)
+            && !Enum.TryParse<ZodiacSign>(filter.ZodiacSign, ignoreCase: true, out _))
+        {
+            throw new ValidationException("Неизвестный знак зодиака.");
+        }
+    }
+
+    private static IEnumerable<CandidateCardContract> ApplyFilters(
+        IEnumerable<CandidateCardContract> cards,
+        CandidateFilterRequest filter)
+    {
+        if (filter.MinAge.HasValue)
+        {
+            cards = cards.Where(card => card.Age >= filter.MinAge.Value);
+        }
+
+        if (filter.MaxAge.HasValue)
+        {
+            cards = cards.Where(card => card.Age <= filter.MaxAge.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Gender))
+        {
+            cards = cards.Where(card => string.Equals(
+                card.Gender,
+                filter.Gender.Trim(),
+                StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.LookingFor))
+        {
+            cards = cards.Where(card => string.Equals(
+                card.LookingFor,
+                filter.LookingFor.Trim(),
+                StringComparison.OrdinalIgnoreCase));
+        }
+
+        List<string> interests = filter.Interests
+            .Where(interest => !string.IsNullOrWhiteSpace(interest))
+            .Select(interest => interest.Trim())
+            .ToList();
+        if (interests.Count > 0)
+        {
+            cards = cards.Where(card => interests.Any(interest =>
+                card.Interests.Contains(interest, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.ZodiacSign)
+            && Enum.TryParse<ZodiacSign>(filter.ZodiacSign, ignoreCase: true, out ZodiacSign zodiacSign))
+        {
+            cards = cards.Where(card => card.DateOfBirth.HasValue
+                && ZodiacSignHelper.GetSign(card.DateOfBirth.Value) == zodiacSign);
+        }
+
+        return cards;
+    }
+
+    private async Task TryNotifyAsync(
+        Guid recipientId,
+        NotificationKind kind,
+        string title,
+        string body,
+        Guid? actorId,
+        Guid? matchId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _notificationsApi.CreateAsync(
+                new CreateNotificationRequest(recipientId, kind, title, body, actorId, matchId),
+                cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Ошибка уведомления не должна отменять сохранённый свайп или мэтч
+            _logger.LogWarning(exception, "Не удалось создать уведомление {Kind} для {RecipientId}", kind, recipientId);
+        }
     }
 
     private static SwipeDecision ParseDecision(string decision)

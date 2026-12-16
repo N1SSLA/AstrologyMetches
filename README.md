@@ -25,18 +25,21 @@ docker compose up --build
 - health API: http://localhost:8080/health
 - MinIO console: http://localhost:9001
 
-Compose поднимает PostgreSQL, MinIO, AstroService, применяет миграции сервисом `migrate` (Users, Profiles, Astrology, Matching) и запускает API. Остановить: `docker compose down`. Удалить данные: `docker compose down -v`.
+Compose поднимает PostgreSQL, MinIO, AstroService, применяет миграции всех модулей сервисом `migrate` и запускает API. Остановить: `docker compose down`. Удалить данные: `docker compose down -v`.
 
 ## Основные сценарии API
 
 - `POST /api/users/register`, `POST /api/users/login` — регистрация и вход
-- `GET/PUT /api/profiles/me` — анкета и данные рождения
+- `GET/PUT /api/profiles/me` — анкета (в том числе био, пол, интересы и цель знакомства) и данные рождения
 - `POST /api/profiles/me/photos` — загрузка фото
 - `GET /api/astrology/me/natal-profile`, `GET /api/astrology/me/chart` — натальная карта
+- `GET /api/astrology/city-info?city=Пермь` — координаты и часовой пояс города
 - `GET /api/astrology/compatibility/{userId}` — совместимость с пользователем
-- `GET /api/matching/candidates` — лента кандидатов с совместимостью
+- `GET /api/matching/candidates` — лента кандидатов с совместимостью и всеми фото
 - `POST /api/matching/swipes` — свайп (`like` / `pass`)
 - `GET /api/matching/matches` — мэтчи
+- `GET /api/chat/chats` — чаты по активным мэтчам
+- `GET /api/notifications` — уведомления пользователя
 
 ## Тесты и сборка
 

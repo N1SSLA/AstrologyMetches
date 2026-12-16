@@ -83,6 +83,27 @@ public class AstrologyService : IAstrologyService
         return await _astroServiceClient.GetChartSvgAsync(astroBirthData, cancellationToken);
     }
 
+    public async Task<CityInfoDto> GetCityInfoAsync(string city, CancellationToken cancellationToken)
+    {
+        string normalizedCity = city.Trim();
+        if (normalizedCity.Length == 0)
+        {
+            throw new ValidationException("Укажите город.");
+        }
+
+        AstroCityInfoResponse response = await _astroServiceClient.GetCityInfoAsync(
+            normalizedCity,
+            cancellationToken);
+
+        return new CityInfoDto
+        {
+            City = response.City,
+            Lat = response.Lat,
+            Lng = response.Lng,
+            TimeZone = response.TimeZone
+        };
+    }
+
     public async Task<CompatibilityDto> GetCompatibilityAsync(
         Guid userAId,
         Guid userBId,

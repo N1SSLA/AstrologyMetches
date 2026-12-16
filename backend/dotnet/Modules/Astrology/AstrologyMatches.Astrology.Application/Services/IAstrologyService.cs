@@ -18,6 +18,11 @@ public interface IAstrologyService
     Task<byte[]> GetMyChartSvgAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Возвращает координаты и часовой пояс города для формы профиля.
+    /// </summary>
+    Task<CityInfoDto> GetCityInfoAsync(string city, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Считает и сохраняет совместимость двух пользователей.
     /// </summary>
     Task<CompatibilityDto> GetCompatibilityAsync(Guid userAId, Guid userBId, CancellationToken cancellationToken);

@@ -39,6 +39,11 @@ public class ProfileServiceTests
         ProfileDto result = await _service.UpdateMyProfileAsync(_userId, CreateRequest(), CancellationToken.None);
 
         Assert.Equal("Юлия", result.Name);
+        Assert.Equal("Люблю астрономию и кофе", result.Bio);
+        Assert.Equal("Женский", result.Gender);
+        Assert.Equal("Астрономия, кофе", result.Interests);
+        Assert.Equal("Отношения", result.LookingFor);
+        Assert.Equal("Москва", result.ResidenceCity);
         Assert.Equal("Пермь", result.BirthData!.City);
 
         Profile profile = await _dbContext.Profiles.Include(p => p.BirthData).SingleAsync();
@@ -55,8 +60,38 @@ public class ProfileServiceTests
         ProfileDto result = await _service.UpdateMyProfileAsync(_userId, changed, CancellationToken.None);
 
         Assert.Equal("Юлия Новая", result.Name);
+        Assert.Equal("Москва", result.ResidenceCity);
         Assert.Equal("Москва", result.BirthData!.City);
         Assert.Single(await _dbContext.Profiles.ToListAsync());
+    }
+
+    [Fact]
+    public async Task GetPublicProfileAsync_ReturnsAgeAndPublicFields()
+    {
+        DateOnly dateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-30);
+        UpdateProfileRequest request = CreateRequest() with
+        {
+            DateOfBirth = dateOfBirth,
+            ResidenceCity = "Москва"
+        };
+        await _service.UpdateMyProfileAsync(_userId, request, CancellationToken.None);
+
+        PublicProfileDto result = await _service.GetPublicProfileAsync(_userId, CancellationToken.None);
+
+        Assert.Equal("Юлия", result.Name);
+        Assert.Equal(30, result.Age);
+        Assert.Equal("Женский", result.Gender);
+        Assert.Equal("Отношения", result.LookingFor);
+        Assert.Equal("Москва", result.ResidenceCity);
+        Assert.Equal("Пермь", result.BirthCity);
+        Assert.Equal("Астрономия, кофе", result.Interests);
+    }
+
+    [Fact]
+    public async Task GetPublicProfileAsync_NoProfile_ThrowsNotFoundException()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            _service.GetPublicProfileAsync(_userId, CancellationToken.None));
     }
 
     [Fact]
@@ -95,6 +130,11 @@ public class ProfileServiceTests
         return new UpdateProfileRequest
         {
             Name = "Юлия",
+            Bio = "Люблю астрономию и кофе",
+            Gender = "Женский",
+            Interests = "Астрономия, кофе",
+            LookingFor = "Отношения",
+            ResidenceCity = "Москва",
             DateOfBirth = new DateOnly(1997, 8, 12),
             TimeOfBirth = new TimeOnly(14, 30),
             City = "Пермь",

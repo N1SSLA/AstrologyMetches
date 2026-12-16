@@ -157,6 +157,22 @@ p {
   color: var(--accent-soft);
 }
 
+.nav-notification-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+}
+
 .nav-mobile-extra {
   display: none;
 }
@@ -165,28 +181,6 @@ p {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.search {
-  display: flex;
-  align-items: center;
-  width: 200px;
-  padding: 9px 14px;
-  border-radius: 10px;
-  background: var(--panel-dark);
-}
-
-.search input {
-  width: 100%;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-}
-
-.search input::placeholder {
-  color: var(--muted-2);
 }
 
 .burger {
@@ -307,7 +301,9 @@ p {
   font-size: 13px;
 }
 
-.field input {
+.field input,
+.field select,
+.field textarea {
   width: 100%;
   padding: 13px 16px;
   border: 1px solid transparent;
@@ -315,14 +311,22 @@ p {
   outline: none;
   background: var(--panel-dark);
   color: var(--text);
+  font: inherit;
   transition: border-color 0.2s;
 }
 
-.field input:focus {
+.field textarea {
+  resize: vertical;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
   border-color: var(--accent);
 }
 
-.field input::placeholder {
+.field input::placeholder,
+.field textarea::placeholder {
   color: var(--muted-2);
 }
 
@@ -764,7 +768,7 @@ p {
 
 .feed-layout {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 24px;
   align-items: start;
   padding: 32px 0 64px;
@@ -804,6 +808,95 @@ p {
   font-size: 12px;
 }
 
+.range-double {
+  position: relative;
+  height: 28px;
+}
+
+.range-double::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  right: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--panel-dark);
+}
+
+.range-double .range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.range-double .range::-webkit-slider-runnable-track {
+  height: 4px;
+  background: transparent;
+}
+
+.range-double .range::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  pointer-events: auto;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.range-double .range::-moz-range-track {
+  height: 4px;
+  background: transparent;
+}
+
+.range-double .range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.range-values {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.range-values strong {
+  color: var(--accent-soft);
+}
+
+.filter-select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  outline: none;
+  background: var(--panel-dark);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.filter-select:focus {
+  border-color: var(--accent);
+}
+
 .chip-list {
   display: grid;
   gap: 10px;
@@ -834,6 +927,57 @@ p {
   font-weight: 600;
 }
 
+.filters-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.filters-modal[hidden] {
+  display: none;
+}
+
+.filters-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 9, 17, 0.72);
+}
+
+.filters-modal .filters-panel {
+  position: relative;
+  z-index: 1;
+  width: min(430px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+
+.filters-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.filters-modal-head h2 {
+  margin-bottom: 0;
+}
+
+.filters-modal-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--panel-dark);
+  color: var(--text);
+  font-size: 20px;
+  cursor: pointer;
+}
+
 /* Карточка кандидата */
 
 .candidate {
@@ -855,6 +999,36 @@ p {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.candidate-photo-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  background: rgba(15, 20, 32, 0.62);
+  color: #ffffff;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.candidate-photo-nav--prev {
+  left: 14px;
+}
+
+.candidate-photo-nav--next {
+  right: 14px;
+}
+
+.candidate-photo-nav:hover {
+  background: rgba(139, 92, 246, 0.8);
 }
 
 .candidate::after {
@@ -1173,6 +1347,19 @@ p {
   font-size: 15px;
 }
 
+.avatar--photo {
+  background-position: center;
+  background-size: cover;
+}
+
+.avatar--link {
+  cursor: pointer;
+}
+
+.avatar--link:hover {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 .chat-main {
   flex: 1;
   min-width: 0;
@@ -1231,6 +1418,26 @@ p {
   gap: 12px;
   padding: 14px 20px;
   border-bottom: 1px solid var(--line);
+}
+
+.chat-window-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-unmatch {
+  flex: none;
+  padding: 8px 12px;
+  border: 1px solid rgba(251, 113, 133, 0.4);
+  border-radius: 10px;
+  background: rgba(251, 113, 133, 0.1);
+  color: #fecdd3;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chat-unmatch:hover {
+  background: rgba(251, 113, 133, 0.2);
 }
 
 .chat-status {
@@ -1371,6 +1578,84 @@ p {
   cursor: pointer;
 }
 
+/* ===== Уведомления ===== */
+
+.notifications-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 12px 0 18px;
+}
+
+.notifications-count {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.notifications-panel {
+  min-height: 220px;
+  margin-bottom: 56px;
+}
+
+.notification-item {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.notification-item:first-child {
+  padding-top: 0;
+}
+
+.notification-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.notification-item.is-unread {
+  padding-left: 14px;
+  border-left: 3px solid var(--accent);
+}
+
+.notification-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.notification-type {
+  color: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.notification-time {
+  color: var(--muted-2);
+  font-size: 11px;
+}
+
+.notification-title {
+  margin-bottom: 6px;
+  font-size: 17px;
+}
+
+.notification-body {
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.notification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* ===== Профиль и натальная карта ===== */
 
 .profile-top {
@@ -1427,9 +1712,25 @@ p {
   white-space: nowrap;
 }
 
+.profile-details-panel {
+  margin-bottom: 24px;
+}
+
+.profile-details-panel .birth-grid {
+  margin-bottom: 0;
+}
+
 .profile-grid {
   display: grid;
   grid-template-columns: 1.05fr 0.9fr 0.85fr;
+  gap: 24px;
+  align-items: start;
+  padding-bottom: 56px;
+}
+
+.user-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
   gap: 24px;
   align-items: start;
   padding-bottom: 56px;
@@ -1688,15 +1989,9 @@ p {
 
 /* ===== Планшеты ===== */
 
-@media (max-width: 1150px) {
-  .header-actions .search {
-    display: none;
-  }
-}
-
 @media (max-width: 1240px) {
   .feed-layout {
-    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-columns: 1fr;
   }
 
   .compat-panel {
@@ -1730,6 +2025,10 @@ p {
 @media (max-width: 1200px) {
   .profile-grid {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .user-grid {
+    grid-template-columns: 1fr;
   }
 
   .profile-side {
@@ -1846,10 +2145,6 @@ p {
     flex-wrap: wrap;
     gap: 10px;
     margin-top: 16px;
-  }
-
-  .nav-mobile-extra .search {
-    width: 100%;
   }
 
   .nav-mobile-extra .auth-user {

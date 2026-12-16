@@ -11,6 +11,21 @@ public record UpdateProfileRequest
     [MaxLength(100)]
     public string Name { get; init; } = string.Empty;
 
+    [MaxLength(500)]
+    public string Bio { get; init; } = string.Empty;
+
+    [MaxLength(30)]
+    public string Gender { get; init; } = string.Empty;
+
+    [MaxLength(300)]
+    public string Interests { get; init; } = string.Empty;
+
+    [MaxLength(100)]
+    public string LookingFor { get; init; } = string.Empty;
+
+    [MaxLength(100)]
+    public string ResidenceCity { get; init; } = string.Empty;
+
     [Required(ErrorMessage = "Укажите дату рождения.")]
     public DateOnly DateOfBirth { get; init; }
 

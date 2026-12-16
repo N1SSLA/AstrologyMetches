@@ -102,8 +102,16 @@ public class ProfilesModuleApi : IProfilesModuleApi
         List<Guid> profileIds = profiles.Select(profile => profile.Id).ToList();
         List<ProfilePhoto> photos = await _dbContext.ProfilePhotos
             .Where(photo => profileIds.Contains(photo.ProfileId))
-            .OrderBy(photo => photo.Position)
             .ToListAsync(cancellationToken);
+
+        var photosByProfile = photos
+            .GroupBy(photo => photo.ProfileId)
+            .ToDictionary(
+                group => group.Key,
+                group => group
+                    .OrderByDescending(photo => photo.IsMain)
+                    .ThenBy(photo => photo.Position)
+                    .ToList());
 
         var cards = new List<CandidateCardContract>();
         IEnumerable<Profile> orderedProfiles = userIds == null
@@ -112,12 +120,14 @@ public class ProfilesModuleApi : IProfilesModuleApi
 
         foreach (Profile profile in orderedProfiles)
         {
-            ProfilePhoto? photo = photos.FirstOrDefault(item => item.ProfileId == profile.Id && item.IsMain)
-                ?? photos.FirstOrDefault(item => item.ProfileId == profile.Id);
+            photosByProfile.TryGetValue(profile.Id, out List<ProfilePhoto>? profilePhotos);
+            profilePhotos ??= new List<ProfilePhoto>();
 
-            string? photoUrl = photo == null
-                ? null
-                : await _photoStorage.GetDownloadUrlAsync(photo.ObjectKey);
+            var photoUrls = new List<string>();
+            foreach (ProfilePhoto photo in profilePhotos)
+            {
+                photoUrls.Add(await _photoStorage.GetDownloadUrlAsync(photo.ObjectKey));
+            }
 
             cards.Add(new CandidateCardContract
             {
@@ -125,9 +135,17 @@ public class ProfilesModuleApi : IProfilesModuleApi
                 ProfileId = profile.Id,
                 Name = profile.Name,
                 Age = CalculateAge(profile.BirthData?.DateOfBirth),
-                City = profile.BirthData?.City,
+                City = string.IsNullOrWhiteSpace(profile.ResidenceCity)
+                    ? profile.BirthData?.City
+                    : profile.ResidenceCity,
+                ResidenceCity = profile.ResidenceCity,
+                Gender = profile.Gender,
+                LookingFor = profile.LookingFor,
+                Interests = profile.Interests,
+                DateOfBirth = profile.BirthData?.DateOfBirth,
                 HasBirthTime = profile.BirthData?.TimeOfBirth != null,
-                MainPhotoUrl = photoUrl
+                MainPhotoUrl = photoUrls.FirstOrDefault(),
+                PhotoUrls = photoUrls
             });
         }
 

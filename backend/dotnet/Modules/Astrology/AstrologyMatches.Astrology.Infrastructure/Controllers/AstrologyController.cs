@@ -37,6 +37,22 @@ public class AstrologyController : ControllerBase
     }
 
     /// <summary>
+    /// Координаты и часовой пояс города для формы профиля.
+    /// </summary>
+    [HttpGet("city-info")]
+    [ProducesResponseType(typeof(CityInfoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<CityInfoDto>> GetCityInfoAsync(
+        [FromQuery] string? city,
+        CancellationToken cancellationToken)
+    {
+        CityInfoDto cityInfo = await _astrologyService.GetCityInfoAsync(city ?? string.Empty, cancellationToken);
+        return Ok(cityInfo);
+    }
+
+    /// <summary>
     /// Совместимость текущего пользователя с другим пользователем.
     /// </summary>
     [HttpGet("compatibility/{userId:guid}")]

@@ -14,5 +14,10 @@ public class ProfilesMappingProfile : AutoMapper.Profile
 
         CreateMap<BirthData, BirthDataDto>();
         CreateMap<Profile, ProfileDto>();
+        CreateMap<Profile, PublicProfileDto>()
+            .ForMember(dto => dto.Age, options => options.Ignore())
+            .ForMember(
+                dto => dto.BirthCity,
+                options => options.MapFrom(profile => profile.BirthData == null ? string.Empty : profile.BirthData.City));
     }
 }

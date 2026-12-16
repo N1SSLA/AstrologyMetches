@@ -11,6 +11,8 @@ public record MatchDto
 
     public Guid UserId { get; init; }
 
+    public Guid? ProfileId { get; init; }
+
     public string Name { get; init; } = string.Empty;
 
     public int? Age { get; init; }

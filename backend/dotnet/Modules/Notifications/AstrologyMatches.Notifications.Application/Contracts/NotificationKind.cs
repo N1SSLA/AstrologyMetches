@@ -7,6 +7,7 @@ namespace AstrologyMatches.Notifications.Application.Contracts;
 public enum NotificationKind
 {
     NewMatch,
+    NewLike,
     NewMessage,
     DateRecommendation
 }

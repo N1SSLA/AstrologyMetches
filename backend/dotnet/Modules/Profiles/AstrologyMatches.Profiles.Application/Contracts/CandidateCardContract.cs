@@ -16,9 +16,27 @@ public record CandidateCardContract
 
     public int? Age { get; init; }
 
+    /// <summary>
+    /// Город проживания, а если он не указан — город рождения.
+    /// </summary>
     public string? City { get; init; }
+
+    public string ResidenceCity { get; init; } = string.Empty;
+
+    public string Gender { get; init; } = string.Empty;
+
+    public string LookingFor { get; init; } = string.Empty;
+
+    public string Interests { get; init; } = string.Empty;
+
+    public DateOnly? DateOfBirth { get; init; }
 
     public bool HasBirthTime { get; init; }
 
     public string? MainPhotoUrl { get; init; }
+
+    /// <summary>
+    /// Все фото кандидата: сначала главное, затем остальные в порядке позиции.
+    /// </summary>
+    public IReadOnlyList<string> PhotoUrls { get; init; } = Array.Empty<string>();
 }
