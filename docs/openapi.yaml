@@ -1,0 +1,644 @@
+openapi: 3.0.3
+
+info:
+  title: AstrologyMatches API
+  version: "1.0.0"
+  license:
+    name: Учебный проект
+    url: https://github.com/N1SSLA/AstrologyMetches
+  description: |
+    Контракт ядра MVP приложения для знакомств с расчётом астрологической
+    совместимости. Описывает сетевой шов между WebUI и серверной частью
+    (модули Users, Profiles и Astrology). Вызовы AstroService, PostgreSQL и
+    MinIO остаются внутренними и в контракт не входят.
+
+    Целевая версия API — v1 с префиксом `/v1` в пути. Текущая реализация
+    контроллеров использует `/api/...`; приведение маршрутов к контракту
+    выполняется отдельной задачей.
+
+servers:
+  - url: /api
+    description: Локальный запуск ASP.NET Core Web API
+
+tags:
+  - name: Users
+    description: Регистрация, вход и аккаунт пользователя
+  - name: Profiles
+    description: Анкета, данные рождения и фотографии
+  - name: Astrology
+    description: Натальная карта и астрологические данные
+
+security:
+  - bearerAuth: []
+
+paths:
+  /v1/users/register:
+    post:
+      tags:
+        - Users
+      summary: Зарегистрировать пользователя
+      description: Создаёт аккаунт по email и паролю и сразу выдаёт JWT.
+      operationId: registerUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Пользователь зарегистрирован
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Некорректные email или пароль
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblemDetails"
+        "409":
+          description: Пользователь с таким email уже существует
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Внутренняя ошибка сервера
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+
+  /v1/users/login:
+    post:
+      tags:
+        - Users
+      summary: Войти в аккаунт
+      description: Проверяет email и пароль и возвращает JWT.
+      operationId: loginUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Успешный вход
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Неверный email или пароль
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Внутренняя ошибка сервера
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+
+  /v1/profiles/me:
+    get:
+      tags:
+        - Profiles
+      summary: Получить свою анкету
+      description: Возвращает анкету текущего пользователя вместе с данными рождения.
+      operationId: getMyProfile
+      responses:
+        "200":
+          description: Анкета текущего пользователя
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "401":
+          description: Пользователь не авторизован
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Анкета ещё не заполнена
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Внутренняя ошибка сервера
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    put:
+      tags:
+        - Profiles
+      summary: Сохранить свою анкету
+      description: Создаёт анкету, если её ещё нет, и сохраняет имя и данные рождения.
+      operationId: updateMyProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileRequest"
+      responses:
+        "200":
+          description: Анкета сохранена
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          description: Некорректные данные анкеты или дата рождения в будущем
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblemDetails"
+        "401":
+          description: Пользователь не авторизован
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Внутренняя ошибка сервера
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+
+  /v1/profiles/me/photos:
+    get:
+      tags:
+        - Profiles
+      summary: Получить свои фотографии
+      description: Возвращает фотографии в порядке карусели с временными ссылками.
+      operationId: getMyPhotos
+      responses:
+        "200":
+          description: Список фотографий
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProfilePhoto"
+        "401":
+          description: Пользователь не авторизован
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Анкета ещё не заполнена
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Внутренняя ошибка сервера
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    post:
+      tags:
+        - Profiles
+      summary: Загрузить фотографию
+      description: |
+        Загружает JPEG, PNG или WEBP до 5 МБ. Не более 6 фотографий на профиль.
+        Первое загруженное фото автоматически становится главным.
+      operationId: uploadMyPhoto
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UploadProfilePhotoRequest"
+      responses:
+        "201":
+          description: Фотография загружена
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfilePhoto"
+        "400":
+          description: Пустой файл, неподдерживаемый формат, превышен размер или лимит фото
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "401":
+          description: Пользователь не авторизован
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Анкета ещё не заполнена
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Внутренняя ошибка сервера
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+
+  /v1/profiles/me/photos/{photoId}:
+    delete:
+      tags:
+        - Profiles
+      summary: Удалить фотографию
+      description: Удаляет фотографию текущего пользователя. Главным становится следующее фото.
+      operationId: deleteMyPhoto
+      parameters:
+        - $ref: "#/components/parameters/PhotoId"
+      responses:
+        "204":
+          description: Фотография удалена
+        "401":
+          description: Пользователь не авторизован
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Фотография не найдена
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Внутренняя ошибка сервера
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+
+  /v1/astrology/me/natal-profile:
+    get:
+      tags:
+        - Astrology
+      summary: Получить данные натальной карты
+      description: |
+        Возвращает знаки планет и баланс стихий, рассчитанные по данным рождения
+        текущего пользователя. Расчёт выполняется через внутренний AstroService.
+      operationId: getMyNatalProfile
+      responses:
+        "200":
+          description: Данные натальной карты
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NatalProfile"
+        "401":
+          description: Пользователь не авторизован
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Данные рождения не заполнены
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "500":
+          description: Внутренняя ошибка сервера или ошибка AstroService
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT из ответа на регистрацию или вход. Передаётся в заголовке Authorization.
+
+  parameters:
+    PhotoId:
+      name: photoId
+      in: path
+      required: true
+      description: Идентификатор фотографии
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 256
+          example: ivan@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 100
+          example: secret123
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: ivan@example.com
+        password:
+          type: string
+          format: password
+          example: secret123
+
+    AuthResponse:
+      type: object
+      required:
+        - userId
+        - accessToken
+        - expiresAt
+      properties:
+        userId:
+          type: string
+          format: uuid
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        accessToken:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        expiresAt:
+          type: string
+          format: date-time
+          example: "2026-12-16T15:00:00Z"
+
+    Profile:
+      type: object
+      required:
+        - id
+        - name
+        - birthData
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        name:
+          type: string
+          maxLength: 100
+          example: Иван
+        birthData:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/BirthData"
+
+    BirthData:
+      type: object
+      required:
+        - dateOfBirth
+        - city
+        - timeZone
+        - hideBirthTime
+      properties:
+        dateOfBirth:
+          type: string
+          format: date
+          example: "1998-04-12"
+        timeOfBirth:
+          type: string
+          format: time
+          nullable: true
+          example: "14:30:00+05:00"
+        city:
+          type: string
+          maxLength: 100
+          example: Пермь
+        timeZone:
+          type: string
+          maxLength: 100
+          description: Часовой пояс в формате IANA
+          example: Asia/Yekaterinburg
+        hideBirthTime:
+          type: boolean
+          example: false
+
+    UpdateProfileRequest:
+      type: object
+      required:
+        - name
+        - dateOfBirth
+        - city
+        - timeZone
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: Иван
+        dateOfBirth:
+          type: string
+          format: date
+          example: "1998-04-12"
+        timeOfBirth:
+          type: string
+          format: time
+          nullable: true
+          example: "14:30:00+05:00"
+        city:
+          type: string
+          maxLength: 100
+          example: Пермь
+        timeZone:
+          type: string
+          maxLength: 100
+          description: Часовой пояс в формате IANA
+          example: Asia/Yekaterinburg
+        hideBirthTime:
+          type: boolean
+          default: false
+          example: false
+
+    ProfilePhoto:
+      type: object
+      required:
+        - id
+        - position
+        - isMain
+        - url
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: b3e8a1c2-4f6d-4a1b-9c7e-2d5f8a0b1c3d
+        position:
+          type: integer
+          minimum: 0
+          description: Порядок в карусели, начиная с 0
+          example: 0
+        isMain:
+          type: boolean
+          example: true
+        url:
+          type: string
+          format: uri
+          description: Временная ссылка на файл (presigned URL)
+          example: http://localhost:9000/profile-photos/3fa85f64/photo?X-Amz-Signature=...
+
+    UploadProfilePhotoRequest:
+      type: object
+      required:
+        - file
+      properties:
+        file:
+          type: string
+          format: binary
+          description: Файл JPEG, PNG или WEBP до 5 МБ
+
+    PlanetPosition:
+      type: object
+      required:
+        - sign
+        - element
+      properties:
+        sign:
+          type: string
+          description: Код знака зодиака
+          example: Leo
+        element:
+          type: string
+          description: Стихия
+          enum:
+            - Fire
+            - Earth
+            - Air
+            - Water
+          example: Fire
+
+    NatalProfile:
+      type: object
+      required:
+        - city
+        - hasBirthTime
+        - firePercent
+        - earthPercent
+        - airPercent
+        - waterPercent
+      properties:
+        city:
+          type: string
+          example: Пермь
+        hasBirthTime:
+          type: boolean
+          example: true
+        firePercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          example: 25
+        earthPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          example: 25
+        airPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          example: 25
+        waterPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          example: 25
+        sun:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/PlanetPosition"
+        moon:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/PlanetPosition"
+        ascendant:
+          type: object
+          nullable: true
+          description: null, если время рождения неизвестно
+          allOf:
+            - $ref: "#/components/schemas/PlanetPosition"
+        venus:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/PlanetPosition"
+        mars:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/PlanetPosition"
+
+    ProblemDetails:
+      type: object
+      required:
+        - status
+        - title
+        - detail
+      properties:
+        type:
+          type: string
+          nullable: true
+          example: https://tools.ietf.org/html/rfc7231#section-6.5.4
+        title:
+          type: string
+          example: Не найдено
+        status:
+          type: integer
+          example: 404
+        detail:
+          type: string
+          example: Профиль не найден. Заполните профиль.
+        instance:
+          type: string
+          nullable: true
+          example: /api/v1/profiles/me
+
+    ValidationProblemDetails:
+      allOf:
+        - $ref: "#/components/schemas/ProblemDetails"
+        - type: object
+          required:
+            - errors
+          properties:
+            errors:
+              type: object
+              description: Ошибки валидации по полям запроса
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+              example:
+                Name:
+                  - Укажите имя.
+                DateOfBirth:
+                  - Укажите дату рождения.
