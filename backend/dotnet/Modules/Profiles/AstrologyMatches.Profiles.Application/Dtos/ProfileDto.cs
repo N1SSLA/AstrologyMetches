@@ -9,6 +9,16 @@ public record ProfileDto
 
     public string Name { get; init; } = string.Empty;
 
+    public string Bio { get; init; } = string.Empty;
+
+    public string Gender { get; init; } = string.Empty;
+
+    public string Interests { get; init; } = string.Empty;
+
+    public string LookingFor { get; init; } = string.Empty;
+
+    public string ResidenceCity { get; init; } = string.Empty;
+
     /// <summary>
     /// null, пока пользователь не сохранил данные рождения.
     /// </summary>

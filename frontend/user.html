@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Профиль пользователя — AstroMatch</title>
+  <meta name="description" content="Профиль пользователя AstroMatch: анкета, фото и совместимость.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-require-auth>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html"><span class="logo-star">✦</span>AstroMatch</a>
+
+      <button class="burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mainNav">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <nav class="main-nav" id="mainNav">
+        <a href="index.html">Главная</a>
+        <a href="feed.html">Лента</a>
+        <a href="matches.html">Мэтчи</a>
+        <a href="profile.html">Натальная карта</a>
+        <div class="nav-mobile-extra">
+          <a class="btn btn-dark btn-sm js-login" href="login.html">Войти</a>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-dark btn-sm js-login" href="login.html">Войти</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <section class="panel profile-top">
+        <div class="avatar avatar--lg" id="userAvatar">?</div>
+
+        <div class="profile-title">
+          <h1 id="userName">Загрузка…</h1>
+          <p class="profile-sub" id="userSub"></p>
+          <p class="profile-bio" id="userBio"></p>
+        </div>
+
+        <div class="profile-stats">
+          <div><strong id="userAge">—</strong><span>Возраст</span></div>
+        </div>
+      </section>
+
+      <section class="panel profile-details-panel" aria-label="Информация о пользователе">
+        <div class="birth-grid">
+          <div><span>Пол</span><strong id="userGender">—</strong></div>
+          <div><span>Цель знакомства</span><strong id="userLookingFor">—</strong></div>
+          <div><span>Город проживания</span><strong id="userResidenceCity">—</strong></div>
+          <div><span>Город рождения</span><strong id="userBirthCity">—</strong></div>
+          <div><span>Интересы</span><strong id="userInterests">—</strong></div>
+        </div>
+      </section>
+
+      <div class="user-grid">
+        <section class="panel compat-panel">
+          <h2>Совместимость</h2>
+
+          <div class="score-ring">
+            <svg id="scoreRing" viewBox="0 0 200 200" role="img" aria-label="Совместимость">
+              <circle cx="100" cy="100" r="88" fill="none" stroke="#1f2739" stroke-width="12"></circle>
+              <circle id="scoreRingProgress" cx="100" cy="100" r="88" fill="none" stroke="#8b5cf6"
+                      stroke-width="12" stroke-linecap="round" stroke-dasharray="0 553"></circle>
+            </svg>
+            <div class="score-text">
+              <strong id="scoreValue">—</strong>
+              <span id="scoreDescription"></span>
+            </div>
+          </div>
+
+          <div class="traits" id="aspectsList"></div>
+        </section>
+
+        <section class="panel photos-panel">
+          <h2>Фото</h2>
+          <div class="photo-grid" id="userPhotos"></div>
+          <p class="message-list-empty" id="userPhotosEmpty" hidden>Фото пока нет.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026</span>
+      <a class="footer-brand" href="index.html">AstroMatch</a>
+      <nav class="footer-links">
+        <a href="#" data-stub="Заглушка: страница политики конфиденциальности">Политика конфиденциальности</a>
+        <a href="#" data-stub="Заглушка: страница службы поддержки">Служба поддержки</a>
+        <a href="#" data-stub="Заглушка: страница мобильной версии">Мобильная версия</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="js/api.js" defer></script>
+  <script src="js/main.js" defer></script>
+  <script src="js/user.js" defer></script>
+</body>
+</html>

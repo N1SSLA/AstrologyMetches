@@ -75,6 +75,56 @@ function renderAuthState() {
 }
 
 renderAuthState();
+renderNotificationsLink();
+
+function renderNotificationsLink() {
+  if (!getSession()) {
+    return;
+  }
+
+  const nav = document.querySelector('.main-nav');
+  if (!nav) {
+    return;
+  }
+
+  const link = document.createElement('a');
+  link.href = 'notifications.html';
+  link.textContent = 'Уведомления';
+
+  const badge = document.createElement('span');
+  badge.className = 'nav-notification-badge';
+  badge.hidden = true;
+  link.appendChild(badge);
+
+  if (window.location.pathname.endsWith('/notifications.html')) {
+    link.classList.add('active');
+  }
+
+  const mobileExtra = nav.querySelector('.nav-mobile-extra');
+  if (mobileExtra) {
+    nav.insertBefore(link, mobileExtra);
+  } else {
+    nav.appendChild(link);
+  }
+
+  apiRequest('/api/notifications/unread-count')
+    .then(function (result) {
+      updateNotificationsBadge(result ? result.count : 0);
+    })
+    .catch(function () {
+      // Счётчик не критичен для навигации: страница уведомлений откроется и без него.
+    });
+}
+
+function updateNotificationsBadge(count) {
+  const badge = document.querySelector('.nav-notification-badge');
+  if (!badge) {
+    return;
+  }
+
+  badge.textContent = String(count);
+  badge.hidden = !count;
+}
 
 // На страницах с data-require-auth без сессии отправляем на вход.
 if (document.body.dataset.requireAuth !== undefined && !getSession()) {

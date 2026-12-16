@@ -42,7 +42,19 @@ RUN mkdir -p /bundles \
         --project backend/dotnet/Modules/Matching/AstrologyMatches.Matching.Infrastructure \
         --startup-project backend/dotnet/Host/AstrologyMatches.Api \
         --configuration Release \
-        --output /bundles/matching
+        --output /bundles/matching \
+    && dotnet ef migrations bundle \
+        --context ChatDbContext \
+        --project backend/dotnet/Modules/Chat/AstrologyMatches.Chat.Infrastructure \
+        --startup-project backend/dotnet/Host/AstrologyMatches.Api \
+        --configuration Release \
+        --output /bundles/chat \
+    && dotnet ef migrations bundle \
+        --context NotificationsDbContext \
+        --project backend/dotnet/Modules/Notifications/AstrologyMatches.Notifications.Infrastructure \
+        --startup-project backend/dotnet/Host/AstrologyMatches.Api \
+        --configuration Release \
+        --output /bundles/notifications
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS final
 WORKDIR /app

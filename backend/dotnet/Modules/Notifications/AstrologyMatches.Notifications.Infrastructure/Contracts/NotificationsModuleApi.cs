@@ -72,6 +72,7 @@ public class NotificationsModuleApi : INotificationsModuleApi
         return kind switch
         {
             NotificationKind.NewMatch => NotificationType.NewMatch,
+            NotificationKind.NewLike => NotificationType.NewLike,
             NotificationKind.NewMessage => NotificationType.NewMessage,
             NotificationKind.DateRecommendation => NotificationType.DateRecommendation,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Неизвестный тип уведомления.")

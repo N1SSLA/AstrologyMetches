@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Лента — AstroMatch</title>
-  <meta name="description" content="Лента кандидатов AstroMatch: фильтры по возрасту, расстоянию и знаку зодиака, совместимость по натальной карте.">
+  <meta name="description" content="Лента кандидатов AstroMatch: фильтры по возрасту, полу, цели знакомства и знаку зодиака, совместимость по натальной карте.">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-require-auth>
@@ -24,91 +24,29 @@
         <a href="matches.html">Мэтчи</a>
         <a href="profile.html">Натальная карта</a>
         <div class="nav-mobile-extra">
-          <label class="search">
-            <input type="search" placeholder="Поиск" aria-label="Поиск">
-          </label>
           <a class="btn btn-dark btn-sm js-login" href="login.html">Войти</a>
         </div>
       </nav>
 
       <div class="header-actions">
-        <label class="search">
-          <input type="search" placeholder="Поиск" aria-label="Поиск">
-        </label>
         <a class="btn btn-dark btn-sm js-login" href="login.html">Войти</a>
       </div>
     </div>
   </header>
 
   <main>
-    <div class="container">
-      <div class="demo-banner" role="note">
-        <span aria-hidden="true">✦</span>
-        <span>
-          <strong>Подбор кандидатов работает.</strong> Фильтры по возрасту, расстоянию и знаку
-          пока не влияют на выборку — лента показывает всех доступных кандидатов.
-        </span>
-      </div>
-    </div>
-
     <div class="container feed-layout">
-      <section class="panel filters-panel">
-        <h2>Фильтры</h2>
-
-        <div class="filter-block">
-          <p class="filter-title">Возраст</p>
-          <input class="range" type="range" min="18" max="45" value="30" aria-label="Возраст">
-          <div class="range-scale"><span>18</span><span>45+</span></div>
-        </div>
-
-        <div class="filter-block" data-single>
-          <p class="filter-title">Расстояние</p>
-          <div class="chip-list">
-            <button class="chip is-active" type="button" data-group="distance">До 10 км</button>
-            <button class="chip" type="button" data-group="distance">До 20 км</button>
-            <button class="chip" type="button" data-group="distance">До 50 км</button>
-            <button class="chip" type="button" data-group="distance">Вся Россия</button>
-          </div>
-        </div>
-
-        <div class="filter-block" data-single>
-          <p class="filter-title">Знак зодиака</p>
-          <div class="chip-list chip-list--2">
-            <button class="chip" type="button" data-group="zodiac">Лев</button>
-            <button class="chip" type="button" data-group="zodiac">Рыбы</button>
-            <button class="chip" type="button" data-group="zodiac">Весы</button>
-            <button class="chip" type="button" data-group="zodiac">Дева</button>
-          </div>
-        </div>
-
-        <div class="filter-block">
-          <p class="filter-title">Интересы</p>
-          <div class="chip-list chip-list--2">
-            <button class="chip" type="button" data-group="interest">Астрономия</button>
-            <button class="chip" type="button" data-group="interest">Кофе</button>
-            <button class="chip" type="button" data-group="interest">Походы</button>
-            <button class="chip" type="button" data-group="interest">Кино</button>
-            <button class="chip" type="button" data-group="interest">Музыка</button>
-          </div>
-        </div>
-
-        <button class="btn btn-primary btn-block" type="button"
-                data-stub="Заглушка: фильтры пока не применяются к выборке">
-          Применить
-        </button>
-      </section>
-
       <section class="candidate" aria-label="Карточка кандидата">
         <img id="candidatePhoto" src="assets/photos/night-city.png" alt="Фото кандидата">
+        <button class="candidate-photo-nav candidate-photo-nav--prev" id="photoPrev"
+                type="button" aria-label="Предыдущее фото" hidden>‹</button>
+        <button class="candidate-photo-nav candidate-photo-nav--next" id="photoNext"
+                type="button" aria-label="Следующее фото" hidden>›</button>
 
         <div class="candidate-top">
-          <div class="candidate-segments" aria-hidden="true">
-            <span class="segment is-done"></span>
-            <span class="segment"></span>
-            <span class="segment"></span>
-          </div>
-          <button class="candidate-settings" type="button" aria-label="Настройки карточки"
-                  data-stub="Заглушка: настройки карточки кандидата">⚙</button>
+          <div class="candidate-segments" id="candidateSegments" aria-hidden="true"></div>
+          <button class="candidate-settings" type="button" aria-label="Настройки карточки кандидата"
+                  id="candidateSettings">⚙</button>
         </div>
 
         <div class="candidate-body">
@@ -145,6 +83,86 @@
       </aside>
     </div>
   </main>
+
+  <div class="filters-modal" id="filtersModal" hidden>
+    <div class="filters-modal-backdrop" data-close-filters></div>
+    <section class="panel filters-panel" role="dialog" aria-modal="true"
+             aria-labelledby="filtersTitle">
+      <div class="filters-modal-head">
+        <h2 id="filtersTitle">Настройки карточки кандидата</h2>
+        <button class="filters-modal-close" type="button" id="filtersClose"
+                aria-label="Закрыть настройки">×</button>
+      </div>
+
+      <div class="filter-block">
+        <p class="filter-title">Возраст</p>
+        <div class="range-double">
+          <input class="range range--min" id="ageMin" type="range" min="18" max="99" value="18"
+                 aria-label="Минимальный возраст">
+          <input class="range range--max" id="ageMax" type="range" min="18" max="99" value="99"
+                 aria-label="Максимальный возраст">
+        </div>
+        <div class="range-values">
+          <span>От <strong id="ageMinValue">18</strong></span>
+          <span>До <strong id="ageMaxValue">99</strong></span>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <p class="filter-title">Пол</p>
+        <select class="filter-select" id="filterGender" aria-label="Пол">
+          <option value="">Любой</option>
+          <option value="Женский">Женский</option>
+          <option value="Мужской">Мужской</option>
+          <option value="Другой">Другой</option>
+        </select>
+      </div>
+
+      <div class="filter-block">
+        <p class="filter-title">Цель знакомства</p>
+        <select class="filter-select" id="filterLookingFor" aria-label="Цель знакомства">
+          <option value="">Любая</option>
+          <option value="Отношения">Отношения</option>
+          <option value="Дружба">Дружба</option>
+          <option value="Общение">Общение</option>
+          <option value="Семья">Семья</option>
+        </select>
+      </div>
+
+      <div class="filter-block" data-single>
+        <p class="filter-title">Знак зодиака</p>
+        <div class="chip-list chip-list--2">
+          <button class="chip" type="button" data-group="zodiac" data-value="Aries">Овен</button>
+          <button class="chip" type="button" data-group="zodiac" data-value="Taurus">Телец</button>
+          <button class="chip" type="button" data-group="zodiac" data-value="Gemini">Близнецы</button>
+          <button class="chip" type="button" data-group="zodiac" data-value="Cancer">Рак</button>
+          <button class="chip" type="button" data-group="zodiac" data-value="Leo">Лев</button>
+          <button class="chip" type="button" data-group="zodiac" data-value="Virgo">Дева</button>
+          <button class="chip" type="button" data-group="zodiac" data-value="Libra">Весы</button>
+          <button class="chip" type="button" data-group="zodiac" data-value="Scorpio">Скорпион</button>
+          <button class="chip" type="button" data-group="zodiac" data-value="Sagittarius">Стрелец</button>
+          <button class="chip" type="button" data-group="zodiac" data-value="Capricorn">Козерог</button>
+          <button class="chip" type="button" data-group="zodiac" data-value="Aquarius">Водолей</button>
+          <button class="chip" type="button" data-group="zodiac" data-value="Pisces">Рыбы</button>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <p class="filter-title">Интересы</p>
+        <div class="chip-list chip-list--2">
+          <button class="chip" type="button" data-group="interest" data-value="Астрономия">Астрономия</button>
+          <button class="chip" type="button" data-group="interest" data-value="Кофе">Кофе</button>
+          <button class="chip" type="button" data-group="interest" data-value="Походы">Походы</button>
+          <button class="chip" type="button" data-group="interest" data-value="Кино">Кино</button>
+          <button class="chip" type="button" data-group="interest" data-value="Музыка">Музыка</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block" type="button" id="filtersApply">
+        Применить
+      </button>
+    </section>
+  </div>
 
   <footer class="site-footer">
     <div class="container footer-inner">

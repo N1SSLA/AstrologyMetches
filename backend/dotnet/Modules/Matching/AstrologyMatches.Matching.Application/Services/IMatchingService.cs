@@ -10,7 +10,10 @@ public interface IMatchingService
     /// <summary>
     /// Лента кандидатов, ещё не свайпнутых текущим пользователем.
     /// </summary>
-    Task<IReadOnlyList<CandidateDto>> GetCandidatesAsync(Guid userId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<CandidateDto>> GetCandidatesAsync(
+        Guid userId,
+        CandidateFilterRequest filter,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Сохраняет свайп и создаёт мэтч при взаимном лайке.

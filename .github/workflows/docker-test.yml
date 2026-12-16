@@ -136,7 +136,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull image and restart containers
-        shell: pwsh
+        shell: powershell
         env:
           API_IMAGE: ghcr.io/n1ssla/astrologymetches/api:latest
         run: |

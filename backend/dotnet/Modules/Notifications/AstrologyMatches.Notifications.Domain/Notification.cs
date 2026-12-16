@@ -3,7 +3,7 @@ using AstrologyMatches.Shared.Exceptions;
 namespace AstrologyMatches.Notifications.Domain;
 
 /// <summary>
-/// Уведомление пользователю внутри приложения: новый мэтч, новое сообщение, рекомендация дня для свидания.
+/// Уведомление пользователю внутри приложения: новый мэтч, лайк, новое сообщение, рекомендация дня для свидания.
 /// </summary>
 public class Notification
 {

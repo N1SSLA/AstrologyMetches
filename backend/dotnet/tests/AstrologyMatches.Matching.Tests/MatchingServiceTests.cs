@@ -3,6 +3,7 @@ using AstrologyMatches.Matching.Application.Dtos;
 using AstrologyMatches.Matching.Application.Services;
 using AstrologyMatches.Matching.Domain;
 using AstrologyMatches.Matching.Infrastructure.Persistence;
+using AstrologyMatches.Notifications.Application.Contracts;
 using AstrologyMatches.Profiles.Application.Contracts;
 using AstrologyMatches.Shared.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,7 @@ public class MatchingServiceTests
     private readonly MatchingDbContext _dbContext;
     private readonly Mock<IProfilesModuleApi> _profilesApi = new();
     private readonly Mock<IAstrologyModuleApi> _astrologyApi = new();
+    private readonly Mock<INotificationsModuleApi> _notificationsApi = new();
     private readonly MatchingService _service;
 
     public MatchingServiceTests()
@@ -78,6 +80,7 @@ public class MatchingServiceTests
             _dbContext,
             _profilesApi.Object,
             _astrologyApi.Object,
+            _notificationsApi.Object,
             NullLogger<MatchingService>.Instance);
     }
 
@@ -108,6 +111,147 @@ public class MatchingServiceTests
 
         Assert.False(result.IsMatch);
         Assert.Equal(0, await _dbContext.Matches.CountAsync());
+    }
+
+    [Fact]
+    public async Task SwipeAsync_LikeWithoutReciprocalLike_CreatesNewLikeNotification()
+    {
+        SwipeResultDto result = await _service.SwipeAsync(
+            _userId,
+            new CreateSwipeRequest { TargetUserId = _targetUserId, Decision = "like" },
+            CancellationToken.None);
+
+        Assert.False(result.IsMatch);
+        _notificationsApi.Verify(api => api.CreateAsync(
+            It.Is<CreateNotificationRequest>(request =>
+                request.RecipientId == _targetUserId
+                && request.Kind == NotificationKind.NewLike
+                && request.ActorId == _userId
+                && request.MatchId == null),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SwipeAsync_MutualLike_CreatesNewMatchNotificationsForBothUsers()
+    {
+        _dbContext.Swipes.Add(new Swipe(_targetUserId, _userId, SwipeDecision.Like, DateTime.UtcNow));
+        await _dbContext.SaveChangesAsync(CancellationToken.None);
+
+        SwipeResultDto result = await _service.SwipeAsync(
+            _userId,
+            new CreateSwipeRequest { TargetUserId = _targetUserId, Decision = "like" },
+            CancellationToken.None);
+
+        Assert.True(result.IsMatch);
+        _notificationsApi.Verify(api => api.CreateAsync(
+            It.Is<CreateNotificationRequest>(request =>
+                request.RecipientId == _targetUserId
+                && request.Kind == NotificationKind.NewMatch
+                && request.MatchId == result.Match!.MatchId),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _notificationsApi.Verify(api => api.CreateAsync(
+            It.Is<CreateNotificationRequest>(request =>
+                request.RecipientId == _userId
+                && request.Kind == NotificationKind.NewMatch
+                && request.ActorId == _targetUserId
+                && request.MatchId == result.Match!.MatchId),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _notificationsApi.Verify(api => api.CreateAsync(
+            It.Is<CreateNotificationRequest>(request => request.Kind == NotificationKind.NewLike),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetCandidatesAsync_AppliesAllFilters()
+    {
+        Guid expectedUserId = Guid.NewGuid();
+        Guid expectedProfileId = Guid.NewGuid();
+        _profilesApi
+            .Setup(api => api.GetCandidateCardsAsync(
+                _userId,
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<CandidateCardContract>
+            {
+                new()
+                {
+                    UserId = expectedUserId,
+                    ProfileId = expectedProfileId,
+                    Name = "Подходящая",
+                    Age = 25,
+                    Gender = "Женский",
+                    LookingFor = "Отношения",
+                    Interests = "Кофе, Кино",
+                    DateOfBirth = new DateOnly(2000, 8, 1)
+                },
+                new()
+                {
+                    UserId = Guid.NewGuid(),
+                    Name = "Другой знак",
+                    Age = 25,
+                    Gender = "Женский",
+                    LookingFor = "Отношения",
+                    Interests = "Кофе",
+                    DateOfBirth = new DateOnly(2000, 7, 1)
+                },
+                new()
+                {
+                    UserId = Guid.NewGuid(),
+                    Name = "Слишком взрослая",
+                    Age = 35,
+                    Gender = "Женский",
+                    LookingFor = "Отношения",
+                    Interests = "Кофе",
+                    DateOfBirth = new DateOnly(1990, 8, 1)
+                },
+                new()
+                {
+                    UserId = Guid.NewGuid(),
+                    Name = "Другой пол",
+                    Age = 25,
+                    Gender = "Мужской",
+                    LookingFor = "Отношения",
+                    Interests = "Кофе",
+                    DateOfBirth = new DateOnly(2000, 8, 1)
+                }
+            });
+
+        IReadOnlyList<CandidateDto> candidates = await _service.GetCandidatesAsync(
+            _userId,
+            new CandidateFilterRequest
+            {
+                MinAge = 20,
+                MaxAge = 30,
+                Gender = "Женский",
+                LookingFor = "Отношения",
+                ZodiacSign = "Leo",
+                Interests = new List<string> { "Кофе" }
+            },
+            CancellationToken.None);
+
+        CandidateDto candidate = Assert.Single(candidates);
+        Assert.Equal(expectedUserId, candidate.UserId);
+        Assert.Equal(expectedProfileId, candidate.ProfileId);
+        Assert.Equal("Лев", candidate.ZodiacSign);
+    }
+
+    [Fact]
+    public async Task GetCandidatesAsync_MinAgeGreaterThanMaxAge_ThrowsValidationException()
+    {
+        await Assert.ThrowsAsync<ValidationException>(() => _service.GetCandidatesAsync(
+            _userId,
+            new CandidateFilterRequest { MinAge = 30, MaxAge = 20 },
+            CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GetCandidatesAsync_UnknownZodiacSign_ThrowsValidationException()
+    {
+        await Assert.ThrowsAsync<ValidationException>(() => _service.GetCandidatesAsync(
+            _userId,
+            new CandidateFilterRequest { ZodiacSign = "Ophiuchus" },
+            CancellationToken.None));
     }
 
     [Fact]

@@ -36,6 +36,21 @@ public class ProfilesController : ControllerBase
     }
 
     /// <summary>
+    /// Анкета другого пользователя для страницы знакомства.
+    /// </summary>
+    [HttpGet("users/{userId:guid}")]
+    [ProducesResponseType(typeof(PublicProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PublicProfileDto>> GetPublicProfileAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        PublicProfileDto profile = await _profileService.GetPublicProfileAsync(userId, cancellationToken);
+        return Ok(profile);
+    }
+
+    /// <summary>
     /// Сохраняет анкету и данные рождения. Если анкеты ещё нет, создаёт её.
     /// </summary>
     [HttpPut("me")]

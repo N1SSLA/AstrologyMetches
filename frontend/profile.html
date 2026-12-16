@@ -24,17 +24,11 @@
         <a href="matches.html">Мэтчи</a>
         <a href="profile.html" class="active">Натальная карта</a>
         <div class="nav-mobile-extra">
-          <label class="search">
-            <input type="search" placeholder="Поиск" aria-label="Поиск">
-          </label>
           <a class="btn btn-dark btn-sm js-login" href="login.html">Войти</a>
         </div>
       </nav>
 
       <div class="header-actions">
-        <label class="search">
-          <input type="search" placeholder="Поиск" aria-label="Поиск">
-        </label>
         <a class="btn btn-dark btn-sm js-login" href="login.html">Войти</a>
       </div>
     </div>
@@ -61,6 +55,15 @@
         <button class="btn btn-dark" type="button" id="editProfileButton">
           Изменить
         </button>
+      </section>
+
+      <section class="panel profile-details-panel" aria-label="О себе">
+        <div class="birth-grid">
+          <div><span>Пол</span><strong id="profileGender">—</strong></div>
+          <div><span>Цель знакомства</span><strong id="profileLookingFor">—</strong></div>
+          <div><span>Город проживания</span><strong id="profileResidenceCity">—</strong></div>
+          <div><span>Интересы</span><strong id="profileInterests">—</strong></div>
+        </div>
       </section>
 
       <div class="profile-grid">
@@ -152,13 +155,52 @@
         <h2>Данные рождения</h2>
         <p class="form-hint">
           По этим данным AstroService построит натальную карту.
-          Часовой пояс указывается в формате IANA, например Europe/Moscow.
+          Часовой пояс подставится по городу; при необходимости его можно поправить вручную.
         </p>
 
         <form id="profileForm">
           <div class="field">
             <label for="name">Имя</label>
             <input id="name" name="name" type="text" maxlength="100" required>
+          </div>
+
+          <div class="field">
+            <label for="bio">О себе</label>
+            <textarea id="bio" name="bio" rows="3" maxlength="500"
+                      placeholder="Коротко расскажите о себе"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="gender">Пол</label>
+            <select id="gender" name="gender">
+              <option value="">Не указан</option>
+              <option value="Женский">Женский</option>
+              <option value="Мужской">Мужской</option>
+              <option value="Другой">Другой</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="lookingFor">Цель знакомства</label>
+            <select id="lookingFor" name="lookingFor">
+              <option value="">Не указана</option>
+              <option value="Отношения">Отношения</option>
+              <option value="Дружба">Дружба</option>
+              <option value="Общение">Общение</option>
+              <option value="Семья">Семья</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="residenceCity">Город проживания</label>
+            <input id="residenceCity" name="residenceCity" type="text" maxlength="100"
+                   placeholder="Москва">
+          </div>
+
+          <div class="field">
+            <label for="interests">Интересы</label>
+            <input id="interests" name="interests" type="text" maxlength="300"
+                   placeholder="Астрономия, кофе, походы">
           </div>
 
           <div class="field">

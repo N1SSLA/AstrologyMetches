@@ -6,6 +6,7 @@ namespace AstrologyMatches.Notifications.Domain;
 public enum NotificationType
 {
     NewMatch,
+    NewLike,
     NewMessage,
     DateRecommendation
 }

@@ -30,10 +30,12 @@ public class MatchingController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IReadOnlyList<CandidateDto>>> GetCandidatesAsync(
+        [FromQuery] CandidateFilterRequest filter,
         CancellationToken cancellationToken)
     {
         IReadOnlyList<CandidateDto> candidates = await _matchingService.GetCandidatesAsync(
             User.GetUserId(),
+            filter,
             cancellationToken);
         return Ok(candidates);
     }

@@ -24,17 +24,11 @@
         <a href="matches.html" class="active">Мэтчи</a>
         <a href="profile.html">Натальная карта</a>
         <div class="nav-mobile-extra">
-          <label class="search">
-            <input type="search" placeholder="Поиск" aria-label="Поиск">
-          </label>
           <a class="btn btn-dark btn-sm js-login" href="login.html">Войти</a>
         </div>
       </nav>
 
       <div class="header-actions">
-        <label class="search">
-          <input type="search" placeholder="Поиск" aria-label="Поиск">
-        </label>
         <a class="btn btn-dark btn-sm js-login" href="login.html">Войти</a>
       </div>
     </div>
@@ -47,14 +41,6 @@
         <p>Взаимные симпатии и диалоги с людьми, с которыми совпали звёзды.</p>
       </div>
 
-      <div class="demo-banner" role="note">
-        <span aria-hidden="true">✦</span>
-        <span>
-          <strong>Мэтчи загружаются из API.</strong> Модуль чата пока не подключён, поэтому переписка
-          в окне справа появится позже.
-        </span>
-      </div>
-
       <div class="chat-layout">
         <section class="panel chat-list-panel" id="chatListPanel" aria-label="Диалоги">
           <h2>Диалоги</h2>
@@ -65,10 +51,13 @@
           <div class="chat-window-head">
             <button class="chat-back" id="chatBack" type="button" aria-label="Назад к диалогам">←</button>
             <div class="avatar avatar--sm" id="chatAvatar">✦</div>
-            <div>
+            <div class="chat-window-title">
               <div class="chat-name" id="chatName">Выберите мэтч</div>
               <div class="chat-status" id="chatStatus">Здесь появится совместимость</div>
             </div>
+            <button class="chat-unmatch" id="unmatchButton" type="button" hidden>
+              Размэтчить
+            </button>
           </div>
 
           <div class="message-list" id="messageList" aria-live="polite"></div>
@@ -76,7 +65,7 @@
           <form class="composer" id="composer">
             <label class="visually-hidden" for="messageInput">Сообщение</label>
             <input id="messageInput" name="message" type="text" maxlength="2000"
-                   placeholder="Чат пока не подключён" autocomplete="off" disabled>
+                   placeholder="Напишите сообщение" autocomplete="off" disabled>
             <button class="btn btn-primary" id="sendButton" type="submit" disabled>Отправить</button>
           </form>
         </section>
@@ -103,8 +92,10 @@
     </div>
   </footer>
 
+  <script src="vendor/signalr.min.js" defer></script>
   <script src="js/api.js" defer></script>
   <script src="js/main.js" defer></script>
+  <script src="js/hubs.js" defer></script>
   <script src="js/matches.js" defer></script>
 </body>
 </html>

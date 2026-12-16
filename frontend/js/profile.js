@@ -49,6 +49,10 @@ const profileName = document.getElementById('profileName');
 const profileAvatar = document.getElementById('profileAvatar');
 const profileSub = document.getElementById('profileSub');
 const profileBio = document.getElementById('profileBio');
+const profileGender = document.getElementById('profileGender');
+const profileLookingFor = document.getElementById('profileLookingFor');
+const profileResidenceCity = document.getElementById('profileResidenceCity');
+const profileInterests = document.getElementById('profileInterests');
 const photoCount = document.getElementById('photoCount');
 const dominantElement = document.getElementById('dominantElement');
 
@@ -69,6 +73,11 @@ const profileForm = document.getElementById('profileForm');
 const profileFormError = document.getElementById('profileFormError');
 const profileFormSuccess = document.getElementById('profileFormSuccess');
 const nameInput = document.getElementById('name');
+const bioInput = document.getElementById('bio');
+const genderInput = document.getElementById('gender');
+const lookingForInput = document.getElementById('lookingFor');
+const residenceCityInput = document.getElementById('residenceCity');
+const interestsInput = document.getElementById('interests');
 const dateInput = document.getElementById('dateOfBirth');
 const timeInput = document.getElementById('timeOfBirth');
 const cityInput = document.getElementById('city');
@@ -80,6 +89,8 @@ const cancelProfileForm = document.getElementById('cancelProfileForm');
 
 let currentProfile = null;
 let chartObjectUrl = null;
+let timeZoneManuallyEdited = false;
+let timeZoneLookupTimer = null;
 
 function setMessage(element, message) {
   element.textContent = message;
@@ -118,6 +129,11 @@ function showProfileForm(show) {
 
 function fillProfileForm(profile) {
   nameInput.value = profile ? profile.name : '';
+  bioInput.value = profile ? profile.bio || '' : '';
+  genderInput.value = profile ? profile.gender || '' : '';
+  lookingForInput.value = profile ? profile.lookingFor || '' : '';
+  residenceCityInput.value = profile ? profile.residenceCity || '' : '';
+  interestsInput.value = profile ? profile.interests || '' : '';
   dateInput.value = profile && profile.birthData ? profile.birthData.dateOfBirth : '';
   timeInput.value = profile && profile.birthData && profile.birthData.timeOfBirth
     ? profile.birthData.timeOfBirth.slice(0, 5)
@@ -125,6 +141,7 @@ function fillProfileForm(profile) {
   cityInput.value = profile && profile.birthData ? profile.birthData.city : '';
   timeZoneInput.value = profile && profile.birthData ? profile.birthData.timeZone : '';
   hideBirthTimeInput.checked = Boolean(profile && profile.birthData && profile.birthData.hideBirthTime);
+  timeZoneManuallyEdited = false;
 }
 
 function renderProfile(profile) {
@@ -132,13 +149,16 @@ function renderProfile(profile) {
 
   profileName.textContent = profile.name || 'Мой профиль';
   profileAvatar.textContent = (profile.name || '?').charAt(0).toUpperCase();
+  profileBio.textContent = profile.bio || 'Расскажите о себе, чтобы анкета была интереснее.';
+  profileGender.textContent = profile.gender || '—';
+  profileLookingFor.textContent = profile.lookingFor || '—';
+  profileResidenceCity.textContent = profile.residenceCity || '—';
+  profileInterests.textContent = profile.interests || '—';
 
   if (profile.birthData) {
     profileSub.textContent = profile.birthData.city + ' · ' + profile.birthData.timeZone;
-    profileBio.textContent = 'Натальная карта рассчитана по вашим данным рождения.';
   } else {
     profileSub.textContent = 'Данные рождения не заполнены';
-    profileBio.textContent = 'Заполните данные рождения, чтобы рассчитать натальную карту и совместимость.';
   }
 
   birthDate.textContent = profile.birthData ? formatDate(profile.birthData.dateOfBirth) : '—';
@@ -335,13 +355,56 @@ async function loadProfile() {
   }
 }
 
+async function fillTimeZoneByCity(force) {
+  const city = cityInput.value.trim();
+  if (!city || (!force && timeZoneManuallyEdited)) {
+    return;
+  }
+
+  try {
+    const info = await apiRequest('/api/astrology/city-info?city=' + encodeURIComponent(city));
+    if (info.timeZone && cityInput.value.trim() === city) {
+      timeZoneInput.value = info.timeZone;
+      timeZoneManuallyEdited = false;
+    }
+  } catch (error) {
+    // Если город не найден, оставляем ручной ввод часового пояса как запасной вариант.
+  }
+}
+
+cityInput.addEventListener('input', function () {
+  window.clearTimeout(timeZoneLookupTimer);
+  timeZoneLookupTimer = window.setTimeout(function () {
+    fillTimeZoneByCity(false);
+  }, 600);
+});
+
+cityInput.addEventListener('change', function () {
+  fillTimeZoneByCity(true);
+});
+
+timeZoneInput.addEventListener('input', function () {
+  timeZoneManuallyEdited = true;
+});
+
 profileForm.addEventListener('submit', async function (event) {
   event.preventDefault();
   setMessage(profileFormError, '');
   setMessage(profileFormSuccess, '');
 
+  if (!timeZoneInput.value.trim()) {
+    await fillTimeZoneByCity(true);
+  } else {
+    await fillTimeZoneByCity(false);
+  }
+
   const payload = {
     name: nameInput.value.trim(),
+    bio: bioInput.value.trim(),
+    gender: genderInput.value,
+    interests: interestsInput.value.trim(),
+    lookingFor: lookingForInput.value,
+    residenceCity: residenceCityInput.value.trim(),
     dateOfBirth: dateInput.value,
     timeOfBirth: timeInput.value ? timeInput.value + ':00' : null,
     city: cityInput.value.trim(),

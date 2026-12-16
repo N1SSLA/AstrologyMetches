@@ -46,6 +46,26 @@ public class AstroServiceClient : IAstroServiceClient
         return await response.Content.ReadAsByteArrayAsync(cancellationToken);
     }
 
+    public async Task<AstroCityInfoResponse> GetCityInfoAsync(
+        string city,
+        CancellationToken cancellationToken)
+    {
+        string url = "city-info?city=" + Uri.EscapeDataString(city);
+
+        using HttpResponseMessage response = await _httpClient.GetAsync(url, cancellationToken);
+
+        await EnsureSuccessAsync(response, cancellationToken);
+
+        AstroCityInfoResponse? result = await response.Content
+            .ReadFromJsonAsync<AstroCityInfoResponse>(JsonOptions, cancellationToken);
+        if (result == null)
+        {
+            throw new InvalidOperationException("AstroService вернул пустой ответ на поиск города.");
+        }
+
+        return result;
+    }
+
     public async Task<AstroCompatibilityResponse> GetCompatibilityAsync(
         AstroBirthData userA,
         AstroBirthData userB,
