@@ -27,6 +27,7 @@ public static class ProfilesModule
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", ProfilesDbContext.SchemaName))
             .UseSnakeCaseNamingConvention());
         services.AddScoped<IProfilesDbContext>(provider => provider.GetRequiredService<ProfilesDbContext>());
+        services.AddHttpContextAccessor();
 
         AddMinioPhotoStorage(services, configuration);
 

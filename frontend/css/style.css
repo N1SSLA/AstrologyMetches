@@ -294,7 +294,8 @@ p {
   margin-bottom: 16px;
 }
 
-.field label {
+.field label,
+.field-label {
   display: block;
   margin-bottom: 8px;
   color: var(--muted);
@@ -1001,6 +1002,34 @@ p {
   object-fit: cover;
 }
 
+.candidate > img.photo-zoom {
+  cursor: zoom-in;
+}
+
+.candidate--no-photo {
+  background: #f3f1fb;
+}
+
+.candidate.candidate--no-photo::after {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0) 42%,
+    rgba(23, 29, 44, 0.72) 72%,
+    rgba(23, 29, 44, 0.94) 100%
+  );
+}
+
+.candidate--no-photo .candidate-settings {
+  border-color: rgba(124, 58, 237, 0.22);
+  background: rgba(255, 255, 255, 0.78);
+  color: #4c1d95;
+}
+
+.candidate--no-photo .segment {
+  background: rgba(124, 58, 237, 0.18);
+}
+
 .candidate-photo-nav {
   position: absolute;
   top: 50%;
@@ -1350,6 +1379,7 @@ p {
 .avatar--photo {
   background-position: center;
   background-size: cover;
+  object-fit: cover;
 }
 
 .avatar--link {
@@ -1554,28 +1584,23 @@ p {
   }
 }
 
-.new-matches {
+.likes-history {
   padding-bottom: 56px;
 }
 
-.avatar-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
+.likes-hint {
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
-.strip-item {
+.likes-list {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12px;
-  text-align: center;
-  cursor: pointer;
+}
+
+.like-row {
+  text-decoration: none;
 }
 
 /* ===== Уведомления ===== */
@@ -1710,6 +1735,29 @@ p {
 .profile-top .btn {
   margin-left: 24px;
   white-space: nowrap;
+}
+
+.like-button {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.like-button:hover:not(:disabled) {
+  background: #6d28d9;
+}
+
+.like-button.is-liked {
+  background: #6b7280;
+  color: #e5e7eb;
+}
+
+.like-button.is-liked:hover:not(:disabled) {
+  background: #4b5563;
+}
+
+.like-button:disabled {
+  cursor: default;
+  opacity: 0.7;
 }
 
 .profile-details-panel {
@@ -1867,6 +1915,57 @@ p {
   aspect-ratio: 16 / 10;
   border-radius: 14px;
   object-fit: cover;
+}
+
+.photo-zoom {
+  cursor: zoom-in;
+}
+
+body.lightbox-open {
+  overflow: hidden;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(6, 9, 17, 0.92);
+}
+
+.lightbox[hidden] {
+  display: none;
+}
+
+.lightbox img {
+  max-width: 95vw;
+  max-height: 92vh;
+  border-radius: 12px;
+  object-fit: contain;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lightbox-close:hover {
+  background: var(--accent);
 }
 
 .add-photo {

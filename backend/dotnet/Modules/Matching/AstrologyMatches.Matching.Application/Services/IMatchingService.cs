@@ -29,6 +29,24 @@ public interface IMatchingService
     Task<IReadOnlyList<MatchDto>> GetMatchesAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Все пользователи, которым текущий пользователь поставил лайк. Новые лайки идут первыми.
+    /// </summary>
+    Task<IReadOnlyList<LikedUserDto>> GetLikedUsersAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Поставил ли текущий пользователь лайк указанному пользователю.
+    /// </summary>
+    Task<LikeStatusDto> GetLikeStatusAsync(
+        Guid userId,
+        Guid targetUserId,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Убирает лайк текущего пользователя с указанного пользователя.
+    /// </summary>
+    Task UnlikeAsync(Guid userId, Guid targetUserId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Разрывает мэтч: он пропадает у обоих, чат закрывается, повторно сматчиться нельзя.
     /// </summary>
     Task UnmatchAsync(Guid userId, Guid matchId, CancellationToken cancellationToken);

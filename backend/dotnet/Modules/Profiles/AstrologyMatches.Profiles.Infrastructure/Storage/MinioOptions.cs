@@ -8,7 +8,7 @@ public class MinioOptions
     public const string SectionName = "Minio";
 
     /// <summary>
-    /// Адрес MinIO без схемы, например localhost:9000. По этому же адресу браузер откроет presigned URL.
+    /// Внутренний адрес MinIO без схемы, например minio:9000. Нужен API для загрузки файлов.
     /// </summary>
     public string Endpoint { get; set; } = string.Empty;
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Профиль пользователя — AstroMatch</title>
   <meta name="description" content="Профиль пользователя AstroMatch: анкета, фото и совместимость.">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261216">
 </head>
 <body data-require-auth>
   <header class="site-header">
@@ -48,6 +48,10 @@
         <div class="profile-stats">
           <div><strong id="userAge">—</strong><span>Возраст</span></div>
         </div>
+
+        <button class="btn like-button" id="likeButton" type="button" hidden>
+          ♥ Лайк
+        </button>
       </section>
 
       <section class="panel profile-details-panel" aria-label="Информация о пользователе">
@@ -100,8 +104,9 @@
     </div>
   </footer>
 
-  <script src="js/api.js" defer></script>
-  <script src="js/main.js" defer></script>
-  <script src="js/user.js" defer></script>
+  <script src="js/api.js?v=20261216" defer></script>
+  <script src="js/main.js?v=20261216" defer></script>
+  <script src="js/lightbox.js?v=20261216" defer></script>
+  <script src="js/user.js?v=20261216" defer></script>
 </body>
 </html>

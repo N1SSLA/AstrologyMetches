@@ -1,4 +1,5 @@
 using AstrologyMatches.Profiles.Application.Storage;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using Minio;
 using Minio.DataModel.Args;
@@ -9,11 +10,16 @@ public class MinioPhotoStorage : IPhotoStorage
 {
     private readonly IMinioClient _minioClient;
     private readonly MinioOptions _options;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public MinioPhotoStorage(IMinioClient minioClient, IOptions<MinioOptions> options)
+    public MinioPhotoStorage(
+        IMinioClient minioClient,
+        IOptions<MinioOptions> options,
+        IHttpContextAccessor httpContextAccessor)
     {
         _minioClient = minioClient;
         _options = options.Value;
+        _httpContextAccessor = httpContextAccessor;
     }
 
     public async Task UploadAsync(string objectKey, Stream content, string contentType, CancellationToken cancellationToken)
@@ -41,12 +47,38 @@ public class MinioPhotoStorage : IPhotoStorage
 
     public async Task<string> GetDownloadUrlAsync(string objectKey)
     {
+        (string endpoint, bool useSsl) = GetPublicEndpoint();
+
+        // Ссылку подписываем на публичный адрес фронтенда: браузер скачает фото через nginx,
+        // поэтому адрес MinIO не обязан быть доступен с другого компьютера.
+        IMinioClient publicClient = new MinioClient()
+            .WithEndpoint(endpoint)
+            .WithCredentials(_options.AccessKey, _options.SecretKey)
+            .WithSSL(useSsl)
+            .WithRegion(_options.Region)
+            .Build();
+
         var presignedArgs = new PresignedGetObjectArgs()
             .WithBucket(_options.BucketName)
             .WithObject(objectKey)
             .WithExpiry(_options.UrlLifetimeMinutes * 60);
 
-        return await _minioClient.PresignedGetObjectAsync(presignedArgs);
+        return await publicClient.PresignedGetObjectAsync(presignedArgs);
+    }
+
+    private (string Endpoint, bool UseSsl) GetPublicEndpoint()
+    {
+        HttpRequest? request = _httpContextAccessor.HttpContext?.Request;
+        if (request == null)
+        {
+            return (_options.Endpoint, _options.UseSsl);
+        }
+
+        string forwardedProto = request.Headers["X-Forwarded-Proto"].ToString();
+        bool useSsl = request.IsHttps
+            || string.Equals(forwardedProto, "https", StringComparison.OrdinalIgnoreCase);
+
+        return (request.Host.Value ?? _options.Endpoint, useSsl);
     }
 
     // Bucket создаётся при первой загрузке, чтобы на новой машине не настраивать MinIO руками

@@ -1,5 +1,6 @@
 // Лента кандидатов из модуля Matching с фильтрами.
 
+const candidateCard = document.querySelector('.candidate');
 const candidatePhoto = document.getElementById('candidatePhoto');
 const photoPrev = document.getElementById('photoPrev');
 const photoNext = document.getElementById('photoNext');
@@ -26,6 +27,7 @@ const ageMinValue = document.getElementById('ageMinValue');
 const ageMaxValue = document.getElementById('ageMaxValue');
 const filterGender = document.getElementById('filterGender');
 const filterLookingFor = document.getElementById('filterLookingFor');
+const interestsList = document.getElementById('interestsList');
 
 const RING_LENGTH = 553;
 
@@ -33,6 +35,7 @@ let candidates = [];
 let currentIndex = 0;
 let currentPhotoIndex = 0;
 let isSwiping = false;
+const selectedInterests = new Set();
 
 function currentCandidate() {
   return candidates[currentIndex] || null;
@@ -50,6 +53,7 @@ function renderCandidatePhoto() {
   const urls = candidatePhotoUrls(currentCandidate());
   const hasPhoto = urls.length > 0;
 
+  candidateCard.classList.toggle('candidate--no-photo', !hasPhoto);
   candidatePhoto.hidden = !hasPhoto;
   photoPrev.hidden = urls.length < 2;
   photoNext.hidden = urls.length < 2;
@@ -138,6 +142,7 @@ function renderEmpty(message) {
   candidateCity.textContent = '';
   candidateCompat.textContent = '';
   candidateText.textContent = message;
+  candidateCard.classList.add('candidate--no-photo');
   candidatePhoto.hidden = true;
   photoPrev.hidden = true;
   photoNext.hidden = true;
@@ -219,6 +224,32 @@ function selectedValues(group) {
     });
 }
 
+function renderInterests() {
+  interestsList.innerHTML = '';
+
+  INTEREST_OPTIONS.forEach(function (interest) {
+    const button = document.createElement('button');
+    button.className = 'chip' + (selectedInterests.has(interest) ? ' is-active' : '');
+    button.type = 'button';
+    button.textContent = interest;
+    button.setAttribute('aria-pressed', selectedInterests.has(interest) ? 'true' : 'false');
+
+    button.addEventListener('click', function () {
+      if (selectedInterests.has(interest)) {
+        selectedInterests.delete(interest);
+      } else {
+        selectedInterests.add(interest);
+      }
+
+      const isSelected = selectedInterests.has(interest);
+      button.classList.toggle('is-active', isSelected);
+      button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+    });
+
+    interestsList.appendChild(button);
+  });
+}
+
 function buildFilterQuery() {
   const params = new URLSearchParams();
   params.set('minAge', ageMin.value);
@@ -232,12 +263,11 @@ function buildFilterQuery() {
     params.set('lookingFor', filterLookingFor.value);
   }
 
-  const zodiacSigns = selectedValues('zodiac');
-  if (zodiacSigns.length > 0) {
-    params.set('zodiacSign', zodiacSigns[0]);
-  }
+  selectedValues('zodiac').forEach(function (zodiacSign) {
+    params.append('zodiacSigns', zodiacSign);
+  });
 
-  selectedValues('interest').forEach(function (interest) {
+  selectedInterests.forEach(function (interest) {
     params.append('interests', interest);
   });
 
@@ -290,6 +320,18 @@ photoNext.addEventListener('click', function () {
   showPhoto(1);
 });
 
+candidatePhoto.addEventListener('click', function () {
+  const candidate = currentCandidate();
+  const urls = candidatePhotoUrls(candidate);
+  if (urls.length === 0 || typeof openLightbox !== 'function') {
+    return;
+  }
+
+  openLightbox(urls[currentPhotoIndex], 'Фото: ' + candidate.name);
+});
+
+
+
 ageMin.addEventListener('input', function () {
   syncAgeControls(ageMin);
 });
@@ -324,20 +366,10 @@ document.addEventListener('keydown', function (event) {
 
 document.querySelectorAll('[data-group]').forEach(function (button) {
   button.addEventListener('click', function () {
-    const group = button.dataset.group;
-    const isSingleChoice = button.closest('[data-single]') !== null;
-
-    if (isSingleChoice) {
-      document.querySelectorAll('[data-group="' + group + '"]').forEach(function (otherButton) {
-        otherButton.classList.remove('is-active');
-      });
-      button.classList.add('is-active');
-      return;
-    }
-
     button.classList.toggle('is-active');
   });
 });
 
 syncAgeControls(null);
+renderInterests();
 loadCandidates();

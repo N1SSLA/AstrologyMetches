@@ -141,6 +141,7 @@ public class MatchingService : IMatchingService
         Swipe? swipe = await _dbContext.Swipes.FirstOrDefaultAsync(
             item => item.FromUserId == userId && item.ToUserId == request.TargetUserId,
             cancellationToken);
+        bool wasAlreadyLiked = swipe?.Decision == SwipeDecision.Like;
 
         if (swipe == null)
         {
@@ -167,15 +168,19 @@ public class MatchingService : IMatchingService
 
         if (!hasReciprocalLike)
         {
-            string actorName = actorBirthData?.Name ?? "Пользователь";
-            await TryNotifyAsync(
-                request.TargetUserId,
-                NotificationKind.NewLike,
-                "Новая симпатия",
-                actorName + " лайкнул(а) вашу анкету.",
-                userId,
-                matchId: null,
-                cancellationToken);
+            if (!wasAlreadyLiked)
+            {
+                string actorName = actorBirthData?.Name ?? "Пользователь";
+                await TryNotifyAsync(
+                    request.TargetUserId,
+                    NotificationKind.NewLike,
+                    "Новая симпатия",
+                    actorName + " лайкнул(а) вашу анкету.",
+                    userId,
+                    matchId: null,
+                    cancellationToken);
+            }
+
             return new SwipeResultDto { IsMatch = false };
         }
 
@@ -287,6 +292,97 @@ public class MatchingService : IMatchingService
         return result;
     }
 
+    public async Task<IReadOnlyList<LikedUserDto>> GetLikedUsersAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        List<Swipe> likes = await _dbContext.Swipes
+            .Where(swipe => swipe.FromUserId == userId && swipe.Decision == SwipeDecision.Like)
+            .OrderByDescending(swipe => swipe.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        if (likes.Count == 0)
+        {
+            return Array.Empty<LikedUserDto>();
+        }
+
+        List<Guid> likedUserIds = likes
+            .Select(swipe => swipe.ToUserId)
+            .Distinct()
+            .ToList();
+
+        IReadOnlyList<CandidateCardContract> cards = await _profilesModuleApi.GetCandidateCardsAsync(
+            likedUserIds,
+            cancellationToken);
+        Dictionary<Guid, CandidateCardContract> cardsByUserId = cards.ToDictionary(card => card.UserId);
+
+        var result = new List<LikedUserDto>();
+        foreach (Swipe like in likes)
+        {
+            cardsByUserId.TryGetValue(like.ToUserId, out CandidateCardContract? card);
+            if (card == null)
+            {
+                continue;
+            }
+
+            result.Add(new LikedUserDto
+            {
+                UserId = like.ToUserId,
+                ProfileId = card.ProfileId,
+                Name = card.Name,
+                Age = card.Age,
+                ZodiacSign = card.DateOfBirth == null
+                    ? string.Empty
+                    : ZodiacSignHelper.GetRussianName(ZodiacSignHelper.GetSign(card.DateOfBirth.Value)),
+                City = card.City,
+                MainPhotoUrl = card.MainPhotoUrl,
+                LikedAt = like.CreatedAt
+            });
+        }
+
+        return result;
+    }
+
+    public async Task<LikeStatusDto> GetLikeStatusAsync(
+        Guid userId,
+        Guid targetUserId,
+        CancellationToken cancellationToken)
+    {
+        bool isLiked = await _dbContext.Swipes.AnyAsync(
+            swipe => swipe.FromUserId == userId
+                && swipe.ToUserId == targetUserId
+                && swipe.Decision == SwipeDecision.Like,
+            cancellationToken);
+
+        return new LikeStatusDto
+        {
+            TargetUserId = targetUserId,
+            IsLiked = isLiked
+        };
+    }
+
+    public async Task UnlikeAsync(Guid userId, Guid targetUserId, CancellationToken cancellationToken)
+    {
+        Swipe? swipe = await _dbContext.Swipes.FirstOrDefaultAsync(
+            item => item.FromUserId == userId
+                && item.ToUserId == targetUserId
+                && item.Decision == SwipeDecision.Like,
+            cancellationToken);
+
+        if (swipe == null)
+        {
+            return;
+        }
+
+        _dbContext.Swipes.Remove(swipe);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Пользователь {UserId} убрал лайк с пользователя {TargetUserId}",
+            userId,
+            targetUserId);
+    }
+
     public async Task UnmatchAsync(Guid userId, Guid matchId, CancellationToken cancellationToken)
     {
         // Ищем сразу по участнику: на чужой мэтч отвечаем так же, как на несуществующий
@@ -344,10 +440,13 @@ public class MatchingService : IMatchingService
             throw new ValidationException("Минимальный возраст не может быть больше максимального.");
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.ZodiacSign)
-            && !Enum.TryParse<ZodiacSign>(filter.ZodiacSign, ignoreCase: true, out _))
+        foreach (string zodiacSign in filter.ZodiacSigns)
         {
-            throw new ValidationException("Неизвестный знак зодиака.");
+            if (!string.IsNullOrWhiteSpace(zodiacSign)
+                && !Enum.TryParse<ZodiacSign>(zodiacSign.Trim(), ignoreCase: true, out _))
+            {
+                throw new ValidationException("Неизвестный знак зодиака.");
+            }
         }
     }
 
@@ -391,11 +490,20 @@ public class MatchingService : IMatchingService
                 card.Interests.Contains(interest, StringComparison.OrdinalIgnoreCase)));
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.ZodiacSign)
-            && Enum.TryParse<ZodiacSign>(filter.ZodiacSign, ignoreCase: true, out ZodiacSign zodiacSign))
+        List<ZodiacSign> zodiacSigns = new();
+        foreach (string value in filter.ZodiacSigns)
+        {
+            if (!string.IsNullOrWhiteSpace(value)
+                && Enum.TryParse<ZodiacSign>(value.Trim(), ignoreCase: true, out ZodiacSign zodiacSign))
+            {
+                zodiacSigns.Add(zodiacSign);
+            }
+        }
+
+        if (zodiacSigns.Count > 0)
         {
             cards = cards.Where(card => card.DateOfBirth.HasValue
-                && ZodiacSignHelper.GetSign(card.DateOfBirth.Value) == zodiacSign);
+                && zodiacSigns.Contains(ZodiacSignHelper.GetSign(card.DateOfBirth.Value)));
         }
 
         return cards;

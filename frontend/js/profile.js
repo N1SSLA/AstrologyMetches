@@ -77,7 +77,7 @@ const bioInput = document.getElementById('bio');
 const genderInput = document.getElementById('gender');
 const lookingForInput = document.getElementById('lookingFor');
 const residenceCityInput = document.getElementById('residenceCity');
-const interestsInput = document.getElementById('interests');
+const interestsChoices = document.getElementById('interestsChoices');
 const dateInput = document.getElementById('dateOfBirth');
 const timeInput = document.getElementById('timeOfBirth');
 const cityInput = document.getElementById('city');
@@ -91,6 +91,13 @@ let currentProfile = null;
 let chartObjectUrl = null;
 let timeZoneManuallyEdited = false;
 let timeZoneLookupTimer = null;
+const selectedProfileInterests = new Set();
+
+chartImage.addEventListener('click', function () {
+  if (chartObjectUrl && typeof openLightbox === 'function') {
+    openLightbox(chartObjectUrl, 'Натальная карта');
+  }
+});
 
 function setMessage(element, message) {
   element.textContent = message;
@@ -127,13 +134,64 @@ function showProfileForm(show) {
   }
 }
 
+function renderProfileInterests() {
+  interestsChoices.innerHTML = '';
+  const options = INTEREST_OPTIONS.slice();
+
+  selectedProfileInterests.forEach(function (interest) {
+    if (!options.includes(interest)) {
+      options.push(interest);
+    }
+  });
+
+  options.forEach(function (interest) {
+    const button = document.createElement('button');
+    const isSelected = selectedProfileInterests.has(interest);
+    button.type = 'button';
+    button.className = 'chip' + (isSelected ? ' is-active' : '');
+    button.textContent = interest;
+    button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+
+    button.addEventListener('click', function () {
+      if (selectedProfileInterests.has(interest)) {
+        selectedProfileInterests.delete(interest);
+      } else {
+        selectedProfileInterests.add(interest);
+      }
+
+      const selected = selectedProfileInterests.has(interest);
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+
+    interestsChoices.appendChild(button);
+  });
+}
+
+function fillSelectedInterests(value) {
+  selectedProfileInterests.clear();
+  (value || '').split(',').forEach(function (part) {
+    const interest = part.trim();
+    if (!interest) {
+      return;
+    }
+
+    const known = INTEREST_OPTIONS.find(function (option) {
+      return option.toLowerCase() === interest.toLowerCase();
+    });
+    selectedProfileInterests.add(known || interest);
+  });
+
+  renderProfileInterests();
+}
+
 function fillProfileForm(profile) {
   nameInput.value = profile ? profile.name : '';
   bioInput.value = profile ? profile.bio || '' : '';
   genderInput.value = profile ? profile.gender || '' : '';
   lookingForInput.value = profile ? profile.lookingFor || '' : '';
   residenceCityInput.value = profile ? profile.residenceCity || '' : '';
-  interestsInput.value = profile ? profile.interests || '' : '';
+  fillSelectedInterests(profile ? profile.interests || '' : '');
   dateInput.value = profile && profile.birthData ? profile.birthData.dateOfBirth : '';
   timeInput.value = profile && profile.birthData && profile.birthData.timeOfBirth
     ? profile.birthData.timeOfBirth.slice(0, 5)
@@ -144,11 +202,19 @@ function fillProfileForm(profile) {
   timeZoneManuallyEdited = false;
 }
 
+function renderAvatar(photoUrl) {
+  profileAvatar.classList.toggle('avatar--photo', Boolean(photoUrl));
+  profileAvatar.textContent = photoUrl
+    ? ''
+    : ((currentProfile && currentProfile.name) || '?').trim().charAt(0).toUpperCase();
+  profileAvatar.style.backgroundImage = photoUrl ? 'url("' + photoUrl + '")' : '';
+}
+
 function renderProfile(profile) {
   currentProfile = profile;
 
   profileName.textContent = profile.name || 'Мой профиль';
-  profileAvatar.textContent = (profile.name || '?').charAt(0).toUpperCase();
+  renderAvatar('');
   profileBio.textContent = profile.bio || 'Расскажите о себе, чтобы анкета была интереснее.';
   profileGender.textContent = profile.gender || '—';
   profileLookingFor.textContent = profile.lookingFor || '—';
@@ -253,6 +319,8 @@ async function loadNatalProfile() {
 async function loadPhotos() {
   try {
     const photos = await apiRequest('/api/profiles/me/photos');
+    const mainPhoto = photos.find(function (photo) { return photo.isMain; }) || photos[0];
+    renderAvatar(mainPhoto ? mainPhoto.url : '');
     photoGrid.innerHTML = '';
 
     photos.forEach(function (photo) {
@@ -262,6 +330,12 @@ async function loadPhotos() {
       const image = document.createElement('img');
       image.src = photo.url;
       image.alt = 'Фото профиля';
+      image.className = 'photo-zoom';
+      image.addEventListener('click', function () {
+        if (typeof openLightbox === 'function') {
+          openLightbox(photo.url, 'Фото профиля');
+        }
+      });
       item.appendChild(image);
 
       const actions = document.createElement('div');
@@ -402,7 +476,7 @@ profileForm.addEventListener('submit', async function (event) {
     name: nameInput.value.trim(),
     bio: bioInput.value.trim(),
     gender: genderInput.value,
-    interests: interestsInput.value.trim(),
+    interests: Array.from(selectedProfileInterests).join(', '),
     lookingFor: lookingForInput.value,
     residenceCity: residenceCityInput.value.trim(),
     dateOfBirth: dateInput.value,

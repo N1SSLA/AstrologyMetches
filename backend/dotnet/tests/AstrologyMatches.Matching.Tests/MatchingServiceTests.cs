@@ -225,7 +225,7 @@ public class MatchingServiceTests
                 MaxAge = 30,
                 Gender = "Женский",
                 LookingFor = "Отношения",
-                ZodiacSign = "Leo",
+                ZodiacSigns = new List<string> { "Leo" },
                 Interests = new List<string> { "Кофе" }
             },
             CancellationToken.None);
@@ -250,8 +250,163 @@ public class MatchingServiceTests
     {
         await Assert.ThrowsAsync<ValidationException>(() => _service.GetCandidatesAsync(
             _userId,
-            new CandidateFilterRequest { ZodiacSign = "Ophiuchus" },
+            new CandidateFilterRequest { ZodiacSigns = new List<string> { "Ophiuchus" } },
             CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GetCandidatesAsync_AppliesAnyOfSelectedZodiacSigns()
+    {
+        Guid expectedUserId = Guid.NewGuid();
+        _profilesApi
+            .Setup(api => api.GetCandidateCardsAsync(
+                _userId,
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<CandidateCardContract>
+            {
+                new()
+                {
+                    UserId = expectedUserId,
+                    Name = "Лев",
+                    DateOfBirth = new DateOnly(2000, 8, 1)
+                },
+                new()
+                {
+                    UserId = Guid.NewGuid(),
+                    Name = "Рак",
+                    DateOfBirth = new DateOnly(2000, 7, 1)
+                }
+            });
+
+        IReadOnlyList<CandidateDto> candidates = await _service.GetCandidatesAsync(
+            _userId,
+            new CandidateFilterRequest { ZodiacSigns = new List<string> { "Leo", "Aries" } },
+            CancellationToken.None);
+
+        CandidateDto candidate = Assert.Single(candidates);
+        Assert.Equal(expectedUserId, candidate.UserId);
+    }
+
+    [Fact]
+    public async Task GetLikedUsersAsync_ReturnsOnlyLikesNewestFirst()
+    {
+        Guid secondUserId = Guid.NewGuid();
+        _dbContext.Swipes.Add(new Swipe(
+            _userId,
+            _targetUserId,
+            SwipeDecision.Like,
+            new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc)));
+        _dbContext.Swipes.Add(new Swipe(
+            _userId,
+            secondUserId,
+            SwipeDecision.Like,
+            new DateTime(2026, 1, 2, 10, 0, 0, DateTimeKind.Utc)));
+        _dbContext.Swipes.Add(new Swipe(
+            _userId,
+            Guid.NewGuid(),
+            SwipeDecision.Pass,
+            new DateTime(2026, 1, 3, 10, 0, 0, DateTimeKind.Utc)));
+        await _dbContext.SaveChangesAsync(CancellationToken.None);
+
+        _profilesApi
+            .Setup(api => api.GetCandidateCardsAsync(
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<CandidateCardContract>
+            {
+                new()
+                {
+                    UserId = _targetUserId,
+                    Name = "Анна",
+                    Age = 27,
+                    City = "Москва",
+                    DateOfBirth = new DateOnly(2000, 4, 1)
+                },
+                new()
+                {
+                    UserId = secondUserId,
+                    Name = "Мария",
+                    Age = 26,
+                    City = "Казань",
+                    DateOfBirth = new DateOnly(2000, 8, 1)
+                }
+            });
+
+        IReadOnlyList<LikedUserDto> likes = await _service.GetLikedUsersAsync(_userId, CancellationToken.None);
+
+        Assert.Equal(2, likes.Count);
+        Assert.Equal(secondUserId, likes[0].UserId);
+        Assert.Equal("Мария", likes[0].Name);
+        Assert.Equal("Лев", likes[0].ZodiacSign);
+        Assert.Equal(new DateTime(2026, 1, 2, 10, 0, 0, DateTimeKind.Utc), likes[0].LikedAt);
+        Assert.Equal(_targetUserId, likes[1].UserId);
+        Assert.Equal("Овен", likes[1].ZodiacSign);
+    }
+
+    [Fact]
+    public async Task GetLikeStatusAsync_ReturnsWhetherCurrentUserLikedTarget()
+    {
+        _dbContext.Swipes.Add(new Swipe(_userId, _targetUserId, SwipeDecision.Like, DateTime.UtcNow));
+        await _dbContext.SaveChangesAsync(CancellationToken.None);
+
+        LikeStatusDto liked = await _service.GetLikeStatusAsync(
+            _userId,
+            _targetUserId,
+            CancellationToken.None);
+        LikeStatusDto notLiked = await _service.GetLikeStatusAsync(
+            _userId,
+            Guid.NewGuid(),
+            CancellationToken.None);
+
+        Assert.True(liked.IsLiked);
+        Assert.False(notLiked.IsLiked);
+    }
+
+    [Fact]
+    public async Task UnlikeAsync_RemovesLikeFromHistoryAndStatus()
+    {
+        _dbContext.Swipes.Add(new Swipe(_userId, _targetUserId, SwipeDecision.Like, DateTime.UtcNow));
+        await _dbContext.SaveChangesAsync(CancellationToken.None);
+
+        await _service.UnlikeAsync(_userId, _targetUserId, CancellationToken.None);
+
+        Assert.Empty(await _service.GetLikedUsersAsync(_userId, CancellationToken.None));
+        LikeStatusDto status = await _service.GetLikeStatusAsync(
+            _userId,
+            _targetUserId,
+            CancellationToken.None);
+        Assert.False(status.IsLiked);
+        Assert.Equal(0, await _dbContext.Swipes.CountAsync());
+    }
+
+    [Fact]
+    public async Task UnlikeAsync_WhenNoLike_DoesNothing()
+    {
+        _dbContext.Swipes.Add(new Swipe(_userId, _targetUserId, SwipeDecision.Pass, DateTime.UtcNow));
+        await _dbContext.SaveChangesAsync(CancellationToken.None);
+
+        await _service.UnlikeAsync(_userId, _targetUserId, CancellationToken.None);
+
+        Assert.Equal(1, await _dbContext.Swipes.CountAsync());
+    }
+
+    [Fact]
+    public async Task SwipeAsync_RepeatedLike_DoesNotCreateSecondNewLikeNotification()
+    {
+        await _service.SwipeAsync(
+            _userId,
+            new CreateSwipeRequest { TargetUserId = _targetUserId, Decision = "like" },
+            CancellationToken.None);
+        await _service.SwipeAsync(
+            _userId,
+            new CreateSwipeRequest { TargetUserId = _targetUserId, Decision = "like" },
+            CancellationToken.None);
+
+        _notificationsApi.Verify(api => api.CreateAsync(
+            It.Is<CreateNotificationRequest>(request => request.Kind == NotificationKind.NewLike),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

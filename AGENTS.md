@@ -146,8 +146,8 @@ backend/dotnet/
 - Ключ объекта — `{profileId}/{photoId}`.
 - Работаем через интерфейс `IPhotoStorage` (Profiles.Application), реализация на пакете `Minio` — в Profiles.Infrastructure. Остальной код про MinIO не знает.
 - На сервере проверяем тип (`image/jpeg`, `image/png`, `image/webp`) и размер файла. Тип определяем по первым байтам файла (`ImageFormat.DetectContentType`), а не по Content-Type из запроса. Лимиты: 5 МБ на файл, 6 фото на профиль (`ProfilePhoto`).
-- Загрузка идёт через API (`POST api/profiles/me/photos`, multipart). Клиенту фото отдаём presigned URL из MinIO (поле `Url` в DTO, живёт `Minio:UrlLifetimeMinutes`, по умолчанию 60 мин). Когда ссылка истечёт, клиент заново запрашивает список фото.
-- Настройки — секция `Minio` (`Endpoint`, `BucketName`, `UseSsl`); `AccessKey` и `SecretKey` лежат в user-secrets. MinIO должен быть доступен из браузера по `Minio:Endpoint`: на этот адрес указывают presigned URL.
+- Загрузка идёт через API (`POST api/profiles/me/photos`, multipart). Клиенту фото отдаём presigned URL из MinIO (поле `Url` в DTO, живёт `Minio:UrlLifetimeMinutes`, по умолчанию 60 мин). Ссылка подписывается на адрес фронтенда, по которому пришёл запрос, а nginx проксирует `/profile-photos/` в MinIO. Когда ссылка истечёт, клиент заново запрашивает список фото.
+- Настройки — секция `Minio` (`Endpoint`, `BucketName`, `UseSsl`); `Endpoint` — внутренний адрес для API, `AccessKey` и `SecretKey` лежат в user-secrets.
 
 ## WebUI (React + TypeScript)
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Мэтчи — AstroMatch</title>
   <meta name="description" content="Мэтчи и чаты AstroMatch: взаимные симпатии и диалоги с людьми, с которыми совпали звёзды.">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261216">
 </head>
 <body data-require-auth>
   <header class="site-header">
@@ -71,10 +71,11 @@
         </section>
       </div>
 
-      <section class="new-matches">
+      <section class="likes-history">
         <div class="panel">
-          <h2>Новые мэтчи</h2>
-          <div class="avatar-strip" id="newMatchesStrip"></div>
+          <h2>История симпатий</h2>
+          <p class="likes-hint">Все, кого вы лайкнули. Сверху — самые новые.</p>
+          <div class="likes-list" id="likesList"></div>
         </div>
       </section>
     </div>
@@ -93,9 +94,9 @@
   </footer>
 
   <script src="vendor/signalr.min.js" defer></script>
-  <script src="js/api.js" defer></script>
-  <script src="js/main.js" defer></script>
-  <script src="js/hubs.js" defer></script>
-  <script src="js/matches.js" defer></script>
+  <script src="js/api.js?v=20261216" defer></script>
+  <script src="js/main.js?v=20261216" defer></script>
+  <script src="js/hubs.js?v=20261216" defer></script>
+  <script src="js/matches.js?v=20261216" defer></script>
 </body>
 </html>

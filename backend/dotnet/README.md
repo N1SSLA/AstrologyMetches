@@ -66,7 +66,7 @@ dotnet user-secrets set "Minio:SecretKey" "minioadmin" --project backend/dotnet/
 
 Без `Jwt:Key`, `ConnectionStrings:Database` или ключей MinIO приложение не запустится и напишет, чего не хватает.
 
-Адрес MinIO (`Minio:Endpoint`, по умолчанию `localhost:9000`) задан в `appsettings.json`. По этому же адресу браузер открывает ссылки на фото (presigned URL), поэтому MinIO должен быть доступен и из браузера. Bucket `profile-photos` создаётся сам при первой загрузке.
+Адрес MinIO (`Minio:Endpoint`, по умолчанию `localhost:9000`) задан в `appsettings.json`. API использует его для загрузки файлов, а ссылки на фото (presigned URL) подписываются на адрес фронтенда, по которому пришёл запрос. В Docker фото отдаёт nginx по пути `/profile-photos/`, поэтому MinIO не обязан быть доступен из браузера. Bucket `profile-photos` создаётся сам при первой загрузке.
 
 Необязательно: `AutoMapper:LicenseKey` — ключ бесплатной Community-лицензии AutoMapper. Без него AutoMapper работает и только пишет в лог предупреждение (для разработки это допустимо).
 

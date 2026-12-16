@@ -19,15 +19,86 @@ const scoreRingProgress = document.getElementById('scoreRingProgress');
 const scoreValue = document.getElementById('scoreValue');
 const scoreDescription = document.getElementById('scoreDescription');
 const aspectsList = document.getElementById('aspectsList');
+const likeButton = document.getElementById('likeButton');
 
 const params = new URLSearchParams(window.location.search);
 const targetUserId = params.get('userId');
 
+let isLiked = false;
+let currentUserName = '';
+
+function renderUserAvatar(photoUrl) {
+  userAvatar.classList.toggle('avatar--photo', Boolean(photoUrl));
+  userAvatar.textContent = photoUrl
+    ? ''
+    : (currentUserName || '?').trim().charAt(0).toUpperCase();
+  userAvatar.style.backgroundImage = photoUrl ? 'url("' + photoUrl + '")' : '';
+}
+
+function renderLikeButton() {
+  likeButton.hidden = !targetUserId;
+  likeButton.classList.toggle('is-liked', isLiked);
+  likeButton.textContent = isLiked ? '♥ Убрать лайк' : '♥ Лайк';
+  likeButton.disabled = false;
+}
+
+async function loadLikeStatus() {
+  if (!targetUserId) {
+    likeButton.hidden = true;
+    return;
+  }
+
+  const session = getSession();
+  if (session && session.userId === targetUserId) {
+    likeButton.hidden = true;
+    return;
+  }
+
+  try {
+    const status = await apiRequest('/api/matching/likes/' + targetUserId);
+    isLiked = Boolean(status && status.isLiked);
+    renderLikeButton();
+  } catch (error) {
+    likeButton.hidden = true;
+  }
+}
+
+async function toggleLike() {
+  if (!targetUserId) {
+    return;
+  }
+
+  const wasLiked = isLiked;
+  likeButton.disabled = true;
+
+  try {
+    if (wasLiked) {
+      await apiRequest('/api/matching/likes/' + targetUserId, { method: 'DELETE' });
+      isLiked = false;
+      renderLikeButton();
+      showToast('Лайк убран.');
+      return;
+    }
+
+    const result = await apiRequest('/api/matching/swipes', {
+      method: 'POST',
+      body: { targetUserId: targetUserId, decision: 'like' }
+    });
+    isLiked = true;
+    renderLikeButton();
+    showToast(result && result.isMatch ? 'Взаимная симпатия! Мэтч сохранён.' : 'Лайк отправлен.');
+  } catch (error) {
+    renderLikeButton();
+    showToast(error.message || (wasLiked ? 'Не удалось убрать лайк.' : 'Не удалось поставить лайк.'));
+  }
+}
+
 function renderProfile(profile) {
+  currentUserName = profile.name || '';
   userName.textContent = profile.age
     ? profile.name + ', ' + profile.age
     : profile.name;
-  userAvatar.textContent = (profile.name || '?').charAt(0).toUpperCase();
+  renderUserAvatar('');
   userSub.textContent = [profile.residenceCity, profile.birthCity]
     .filter(Boolean)
     .join(' · ');
@@ -43,6 +114,8 @@ function renderProfile(profile) {
 async function loadPhotos(profileId) {
   try {
     const photos = await apiRequest('/api/profiles/' + profileId + '/photos') || [];
+    const mainPhoto = photos.find(function (photo) { return photo.isMain; }) || photos[0];
+    renderUserAvatar(mainPhoto ? mainPhoto.url : '');
     userPhotos.innerHTML = '';
     userPhotosEmpty.hidden = photos.length > 0;
 
@@ -50,6 +123,12 @@ async function loadPhotos(profileId) {
       const image = document.createElement('img');
       image.src = photo.url;
       image.alt = 'Фото пользователя';
+      image.className = 'photo-zoom';
+      image.addEventListener('click', function () {
+        if (typeof openLightbox === 'function') {
+          openLightbox(photo.url, 'Фото пользователя');
+        }
+      });
       userPhotos.appendChild(image);
     });
   } catch (error) {
@@ -123,6 +202,8 @@ async function loadPage() {
     return;
   }
 
+  loadLikeStatus();
+
   try {
     const profile = await apiRequest('/api/profiles/users/' + targetUserId);
     renderProfile(profile);
@@ -131,7 +212,9 @@ async function loadPage() {
   } catch (error) {
     userName.textContent = 'Профиль не найден';
     userBio.textContent = error.message || 'Не удалось загрузить профиль.';
+    likeButton.hidden = true;
   }
 }
 
+likeButton.addEventListener('click', toggleLike);
 loadPage();

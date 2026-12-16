@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Лента — AstroMatch</title>
   <meta name="description" content="Лента кандидатов AstroMatch: фильтры по возрасту, полу, цели знакомства и знаку зодиака, совместимость по натальной карте.">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261216">
 </head>
 <body data-require-auth>
   <header class="site-header">
@@ -36,8 +36,8 @@
 
   <main>
     <div class="container feed-layout">
-      <section class="candidate" aria-label="Карточка кандидата">
-        <img id="candidatePhoto" src="assets/photos/night-city.png" alt="Фото кандидата">
+      <section class="candidate candidate--no-photo" aria-label="Карточка кандидата">
+        <img id="candidatePhoto" class="photo-zoom" alt="Фото кандидата" hidden>
         <button class="candidate-photo-nav candidate-photo-nav--prev" id="photoPrev"
                 type="button" aria-label="Предыдущее фото" hidden>‹</button>
         <button class="candidate-photo-nav candidate-photo-nav--next" id="photoNext"
@@ -129,7 +129,7 @@
         </select>
       </div>
 
-      <div class="filter-block" data-single>
+      <div class="filter-block">
         <p class="filter-title">Знак зодиака</p>
         <div class="chip-list chip-list--2">
           <button class="chip" type="button" data-group="zodiac" data-value="Aries">Овен</button>
@@ -149,13 +149,7 @@
 
       <div class="filter-block">
         <p class="filter-title">Интересы</p>
-        <div class="chip-list chip-list--2">
-          <button class="chip" type="button" data-group="interest" data-value="Астрономия">Астрономия</button>
-          <button class="chip" type="button" data-group="interest" data-value="Кофе">Кофе</button>
-          <button class="chip" type="button" data-group="interest" data-value="Походы">Походы</button>
-          <button class="chip" type="button" data-group="interest" data-value="Кино">Кино</button>
-          <button class="chip" type="button" data-group="interest" data-value="Музыка">Музыка</button>
-        </div>
+        <div class="chip-list chip-list--2" id="interestsList"></div>
       </div>
 
       <button class="btn btn-primary btn-block" type="button" id="filtersApply">
@@ -176,8 +170,10 @@
     </div>
   </footer>
 
-  <script src="js/api.js" defer></script>
-  <script src="js/main.js" defer></script>
-  <script src="js/feed.js" defer></script>
+  <script src="js/api.js?v=20261216" defer></script>
+  <script src="js/main.js?v=20261216" defer></script>
+  <script src="js/lightbox.js?v=20261216" defer></script>
+  <script src="js/interests.js?v=20261216" defer></script>
+  <script src="js/feed.js?v=20261216" defer></script>
 </body>
 </html>

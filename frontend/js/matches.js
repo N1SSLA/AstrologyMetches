@@ -1,7 +1,7 @@
 // Мэтчи и чат: список диалогов, история сообщений и обмен через SignalR.
 
 const chatList = document.getElementById('chatList');
-const newMatchesStrip = document.getElementById('newMatchesStrip');
+const likesList = document.getElementById('likesList');
 const chatListPanel = document.getElementById('chatListPanel');
 const chatWindow = document.getElementById('chatWindow');
 const chatAvatar = document.getElementById('chatAvatar');
@@ -16,6 +16,7 @@ const sendButton = document.getElementById('sendButton');
 const mobileQuery = window.matchMedia('(max-width: 900px)');
 
 let chats = [];
+let likes = [];
 let activeMatchId = null;
 let chatConnection = null;
 let hubHandlersAttached = false;
@@ -166,27 +167,83 @@ function renderChatList() {
   highlightActiveRow();
 }
 
-function renderNewMatches() {
-  newMatchesStrip.innerHTML = '';
+function createLikeAvatar(like) {
+  let avatar;
 
-  chats.forEach(function (chat) {
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.className = 'strip-item';
+  if (like.mainPhotoUrl) {
+    avatar = document.createElement('img');
+    avatar.className = 'avatar avatar--photo';
+    avatar.src = like.mainPhotoUrl;
+    avatar.alt = like.name || 'Пользователь';
+  } else {
+    avatar = document.createElement('span');
+    avatar.className = 'avatar';
+    avatar.textContent = (like.name || '?').trim().charAt(0).toUpperCase();
+  }
 
-    item.appendChild(createAvatar(chat));
+  return avatar;
+}
+
+function renderLikes() {
+  likesList.innerHTML = '';
+
+  if (likes.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'message-list-empty';
+    empty.textContent = 'Вы ещё никого не лайкнули. Откройте ленту и поставьте первый лайк.';
+    likesList.appendChild(empty);
+    return;
+  }
+
+  likes.forEach(function (like) {
+    const row = document.createElement('a');
+    row.className = 'chat-row like-row';
+    row.href = 'user.html?userId=' + encodeURIComponent(like.userId);
+
+    row.appendChild(createLikeAvatar(like));
+
+    const main = document.createElement('span');
+    main.className = 'chat-main';
 
     const name = document.createElement('span');
-    name.textContent = partnerName(chat);
-    item.appendChild(name);
+    name.className = 'chat-name';
+    name.textContent = (like.name || 'Пользователь') + (like.age ? ', ' + like.age : '');
 
-    item.addEventListener('click', function () {
-      openMatch(chat.matchId, true);
-      chatWindow.scrollIntoView({ block: 'start' });
-    });
+    const meta = document.createElement('span');
+    meta.className = 'chat-msg';
+    meta.textContent = [like.zodiacSign, like.city]
+      .filter(Boolean)
+      .join(' · ') || 'Профиль';
 
-    newMatchesStrip.appendChild(item);
+    main.appendChild(name);
+    main.appendChild(meta);
+
+    const side = document.createElement('span');
+    side.className = 'chat-side';
+
+    const time = document.createElement('span');
+    time.className = 'chat-time';
+    time.textContent = formatListTime(like.likedAt);
+
+    side.appendChild(time);
+    row.appendChild(main);
+    row.appendChild(side);
+    likesList.appendChild(row);
   });
+}
+
+async function loadLikes() {
+  try {
+    likes = await apiRequest('/api/matching/likes') || [];
+    renderLikes();
+  } catch (error) {
+    likesList.innerHTML = '';
+    const empty = document.createElement('p');
+    empty.className = 'message-list-empty';
+    empty.textContent = error.message || 'Не удалось загрузить историю симпатий.';
+    likesList.appendChild(empty);
+    showToast(error.message || 'Не удалось загрузить историю симпатий.');
+  }
 }
 
 function highlightActiveRow() {
@@ -345,7 +402,6 @@ function handleChatClosed(matchId, message) {
   }
 
   renderChatList();
-  renderNewMatches();
   applyLayout();
 }
 
@@ -426,7 +482,6 @@ async function loadChats() {
   try {
     chats = await apiRequest('/api/chat/chats') || [];
     renderChatList();
-    renderNewMatches();
 
     if (chats.length > 0) {
       openMatch(chats[0].matchId, false);
@@ -445,4 +500,5 @@ async function loadChats() {
   }
 }
 
+loadLikes();
 loadChats();

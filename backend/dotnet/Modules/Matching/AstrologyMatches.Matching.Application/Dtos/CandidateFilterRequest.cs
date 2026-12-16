@@ -18,9 +18,9 @@ public record CandidateFilterRequest
     public string? LookingFor { get; init; }
 
     /// <summary>
-    /// Код знака зодиака, например Leo.
+    /// Коды знаков зодиака, например Leo. Кандидат подходит, если его знак есть в списке.
     /// </summary>
-    public string? ZodiacSign { get; init; }
+    public List<string> ZodiacSigns { get; init; } = new();
 
     public List<string> Interests { get; init; } = new();
 }
