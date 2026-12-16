@@ -61,6 +61,37 @@ public class ProfilesModuleApiTests
     }
 
     [Fact]
+    public async Task GetCandidateCardsPool_DoesNotLoadPhotos()
+    {
+        var userId = Guid.NewGuid();
+        var profile = new Profile(userId, "Для ленты");
+        profile.SetBirthData(new BirthData(
+            profile.Id,
+            new DateOnly(1997, 8, 12),
+            new TimeOnly(10, 30),
+            "Пермь",
+            "Asia/Yekaterinburg",
+            false));
+        _dbContext.Profiles.Add(profile);
+        _dbContext.ProfilePhotos.Add(new ProfilePhoto(profile.Id, "image/jpeg", 1, true));
+        await _dbContext.SaveChangesAsync();
+
+        IReadOnlyList<CandidateCardContract> cards = await _moduleApi.GetCandidateCardsAsync(
+            Guid.NewGuid(),
+            Array.Empty<Guid>(),
+            10,
+            CancellationToken.None);
+
+        CandidateCardContract card = Assert.Single(cards);
+        Assert.Equal(userId, card.UserId);
+        Assert.Empty(card.PhotoUrls);
+        Assert.Null(card.MainPhotoUrl);
+        _photoStorage.Verify(
+            storage => storage.GetDownloadUrlAsync(It.IsAny<string>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task GetCandidateCardsAsync_WithoutPhotos_ReturnsEmptyPhotoLists()
     {
         var userId = Guid.NewGuid();

@@ -23,7 +23,8 @@ public interface IProfilesModuleApi
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Карточки для ленты: чужие анкеты с данными рождения, кроме исключённых, не более limit штук.
+    /// Краткие карточки для фильтрации ленты без фото: чужие анкеты с данными рождения,
+    /// кроме исключённых, не более limit штук.
     /// </summary>
     Task<IReadOnlyList<CandidateCardContract>> GetCandidateCardsAsync(
         Guid excludeUserId,

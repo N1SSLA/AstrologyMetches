@@ -14,7 +14,6 @@ namespace AstrologyMatches.Matching.Application.Services;
 
 public class MatchingService : IMatchingService
 {
-    private const int CandidateLimit = 40;
     private const int CandidatePoolLimit = 500;
 
     private readonly IMatchingDbContext _dbContext;
@@ -65,23 +64,56 @@ public class MatchingService : IMatchingService
             .Distinct()
             .ToList();
 
-        IReadOnlyList<CandidateCardContract> cards = await _profilesModuleApi.GetCandidateCardsAsync(
+        IReadOnlyList<CandidateCardContract> poolCards = await _profilesModuleApi.GetCandidateCardsAsync(
             userId,
             excludedIds,
             CandidatePoolLimit,
             cancellationToken);
 
-        List<CandidateCardContract> filteredCards = ApplyFilters(cards, filter)
-            .Take(CandidateLimit)
+        List<Guid> selectedIds = ApplyFilters(poolCards, filter)
+            .Skip(filter.Offset)
+            .Take(filter.Limit)
+            .Select(card => card.UserId)
             .ToList();
+        if (selectedIds.Count == 0)
+        {
+            return Array.Empty<CandidateDto>();
+        }
+
+        // Фото и presigned URL запрашиваем только для выбранной порции, а не для всего пула
+        IReadOnlyList<CandidateCardContract> cards = await _profilesModuleApi.GetCandidateCardsAsync(
+            selectedIds,
+            cancellationToken);
+
+        IReadOnlyDictionary<Guid, SavedCompatibilityContract> savedCompatibilities =
+            await _astrologyModuleApi.GetSavedCompatibilitiesAsync(
+                userId,
+                cards.Select(card => card.UserId).ToList(),
+                cancellationToken);
 
         var candidates = new List<CandidateDto>();
-        foreach (CandidateCardContract card in filteredCards)
+        foreach (CandidateCardContract card in cards)
         {
-            CompatibilityContract compatibility = await _astrologyModuleApi.GetCompatibilityAsync(
-                userId,
-                card.UserId,
-                cancellationToken);
+            int matchPercent;
+            string scoreDescription;
+            IReadOnlyList<CompatibilityAspectContract> aspects;
+
+            if (savedCompatibilities.TryGetValue(card.UserId, out SavedCompatibilityContract? saved))
+            {
+                matchPercent = saved.MatchPercent;
+                scoreDescription = saved.Description;
+                aspects = saved.Aspects;
+            }
+            else
+            {
+                CompatibilityContract compatibility = await _astrologyModuleApi.GetCompatibilityAsync(
+                    userId,
+                    card.UserId,
+                    cancellationToken);
+                matchPercent = compatibility.MatchPercent;
+                scoreDescription = compatibility.ScoreDescription;
+                aspects = compatibility.Aspects;
+            }
 
             candidates.Add(new CandidateDto
             {
@@ -95,9 +127,9 @@ public class MatchingService : IMatchingService
                     : ZodiacSignHelper.GetRussianName(ZodiacSignHelper.GetSign(card.DateOfBirth.Value)),
                 MainPhotoUrl = card.MainPhotoUrl,
                 PhotoUrls = card.PhotoUrls,
-                MatchPercent = compatibility.MatchPercent,
-                ScoreDescription = compatibility.ScoreDescription,
-                Aspects = compatibility.Aspects.Select(ToAspectDto).ToList()
+                MatchPercent = matchPercent,
+                ScoreDescription = scoreDescription,
+                Aspects = aspects.Select(ToAspectDto).ToList()
             });
         }
 
@@ -435,6 +467,16 @@ public class MatchingService : IMatchingService
 
     private static void ValidateFilter(CandidateFilterRequest filter)
     {
+        if (filter.Offset < 0)
+        {
+            throw new ValidationException("Смещение не может быть отрицательным.");
+        }
+
+        if (filter.Limit < 1 || filter.Limit > 20)
+        {
+            throw new ValidationException("Размер порции должен быть от 1 до 20.");
+        }
+
         if (filter.MinAge > filter.MaxAge)
         {
             throw new ValidationException("Минимальный возраст не может быть больше максимального.");

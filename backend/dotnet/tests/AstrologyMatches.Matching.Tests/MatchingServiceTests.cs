@@ -55,6 +55,23 @@ public class MatchingServiceTests
                     City = "Москва"
                 }
             });
+        _profilesApi
+            .Setup(api => api.GetCandidateCardsAsync(
+                _userId,
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<CandidateCardContract>
+            {
+                new()
+                {
+                    UserId = _targetUserId,
+                    Name = "Анна",
+                    Age = 27,
+                    City = "Москва",
+                    DateOfBirth = new DateOnly(1998, 3, 14)
+                }
+            });
         _astrologyApi
             .Setup(api => api.GetCompatibilityAsync(
                 It.IsAny<Guid>(),
@@ -74,6 +91,17 @@ public class MatchingServiceTests
             .ReturnsAsync(new Dictionary<Guid, SavedCompatibilityContract>
             {
                 [_targetUserId] = new SavedCompatibilityContract(91, "Сохранённая оценка")
+                {
+                    Aspects = new List<CompatibilityAspectContract>
+                    {
+                        new()
+                        {
+                            Title = "Луна в трине",
+                            Description = "Эмоциональная связь",
+                            IsHarmonious = true
+                        }
+                    }
+                }
             });
 
         _service = new MatchingService(
@@ -166,6 +194,17 @@ public class MatchingServiceTests
     {
         Guid expectedUserId = Guid.NewGuid();
         Guid expectedProfileId = Guid.NewGuid();
+        CandidateCardContract expectedCard = new()
+        {
+            UserId = expectedUserId,
+            ProfileId = expectedProfileId,
+            Name = "Подходящая",
+            Age = 25,
+            Gender = "Женский",
+            LookingFor = "Отношения",
+            Interests = "Кофе, Кино",
+            DateOfBirth = new DateOnly(2000, 8, 1)
+        };
         _profilesApi
             .Setup(api => api.GetCandidateCardsAsync(
                 _userId,
@@ -174,17 +213,7 @@ public class MatchingServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<CandidateCardContract>
             {
-                new()
-                {
-                    UserId = expectedUserId,
-                    ProfileId = expectedProfileId,
-                    Name = "Подходящая",
-                    Age = 25,
-                    Gender = "Женский",
-                    LookingFor = "Отношения",
-                    Interests = "Кофе, Кино",
-                    DateOfBirth = new DateOnly(2000, 8, 1)
-                },
+                expectedCard,
                 new()
                 {
                     UserId = Guid.NewGuid(),
@@ -216,6 +245,11 @@ public class MatchingServiceTests
                     DateOfBirth = new DateOnly(2000, 8, 1)
                 }
             });
+        _profilesApi
+            .Setup(api => api.GetCandidateCardsAsync(
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<CandidateCardContract> { expectedCard });
 
         IReadOnlyList<CandidateDto> candidates = await _service.GetCandidatesAsync(
             _userId,
@@ -258,6 +292,12 @@ public class MatchingServiceTests
     public async Task GetCandidatesAsync_AppliesAnyOfSelectedZodiacSigns()
     {
         Guid expectedUserId = Guid.NewGuid();
+        CandidateCardContract expectedCard = new()
+        {
+            UserId = expectedUserId,
+            Name = "Лев",
+            DateOfBirth = new DateOnly(2000, 8, 1)
+        };
         _profilesApi
             .Setup(api => api.GetCandidateCardsAsync(
                 _userId,
@@ -266,12 +306,7 @@ public class MatchingServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<CandidateCardContract>
             {
-                new()
-                {
-                    UserId = expectedUserId,
-                    Name = "Лев",
-                    DateOfBirth = new DateOnly(2000, 8, 1)
-                },
+                expectedCard,
                 new()
                 {
                     UserId = Guid.NewGuid(),
@@ -279,6 +314,11 @@ public class MatchingServiceTests
                     DateOfBirth = new DateOnly(2000, 7, 1)
                 }
             });
+        _profilesApi
+            .Setup(api => api.GetCandidateCardsAsync(
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<CandidateCardContract> { expectedCard });
 
         IReadOnlyList<CandidateDto> candidates = await _service.GetCandidatesAsync(
             _userId,
@@ -287,6 +327,77 @@ public class MatchingServiceTests
 
         CandidateDto candidate = Assert.Single(candidates);
         Assert.Equal(expectedUserId, candidate.UserId);
+    }
+
+    [Fact]
+    public async Task GetCandidatesAsync_ReusesSavedCompatibilityWithAspects()
+    {
+        IReadOnlyList<CandidateDto> candidates = await _service.GetCandidatesAsync(
+            _userId,
+            new CandidateFilterRequest(),
+            CancellationToken.None);
+
+        CandidateDto candidate = Assert.Single(candidates);
+        Assert.Equal(91, candidate.MatchPercent);
+        Assert.Equal("Сохранённая оценка", candidate.ScoreDescription);
+        Assert.Equal("Луна в трине", Assert.Single(candidate.Aspects).Title);
+        _astrologyApi.Verify(api => api.GetCompatibilityAsync(
+            It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        _astrologyApi.Verify(api => api.GetSavedCompatibilitiesAsync(
+            _userId,
+            It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(_targetUserId)),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetCandidatesAsync_ReturnsRequestedPageAndEnrichesOnlySelectedProfiles()
+    {
+        Guid firstUserId = Guid.NewGuid();
+        Guid secondUserId = Guid.NewGuid();
+        Guid thirdUserId = Guid.NewGuid();
+        List<CandidateCardContract> poolCards = new()
+        {
+            new() { UserId = firstUserId, Name = "Первая", DateOfBirth = new DateOnly(2000, 8, 1) },
+            new() { UserId = secondUserId, Name = "Вторая", DateOfBirth = new DateOnly(2000, 8, 2) },
+            new() { UserId = thirdUserId, Name = "Третья", DateOfBirth = new DateOnly(2000, 8, 3) }
+        };
+        _profilesApi
+            .Setup(api => api.GetCandidateCardsAsync(
+                _userId,
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(poolCards);
+
+        List<Guid>? enrichedIds = null;
+        _profilesApi
+            .Setup(api => api.GetCandidateCardsAsync(
+                It.IsAny<IReadOnlyCollection<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyCollection<Guid> ids, CancellationToken _) =>
+            {
+                enrichedIds = ids.ToList();
+                return poolCards.Where(card => ids.Contains(card.UserId)).ToList();
+            });
+
+        IReadOnlyList<CandidateDto> candidates = await _service.GetCandidatesAsync(
+            _userId,
+            new CandidateFilterRequest { Offset = 1, Limit = 1 },
+            CancellationToken.None);
+
+        CandidateDto candidate = Assert.Single(candidates);
+        Assert.Equal(secondUserId, candidate.UserId);
+        Assert.NotNull(enrichedIds);
+        Assert.Equal(new[] { secondUserId }, enrichedIds!);
+    }
+
+    [Fact]
+    public async Task GetCandidatesAsync_LimitOutOfRange_ThrowsValidationException()
+    {
+        await Assert.ThrowsAsync<ValidationException>(() => _service.GetCandidatesAsync(
+            _userId,
+            new CandidateFilterRequest { Limit = 21 },
+            CancellationToken.None));
     }
 
     [Fact]

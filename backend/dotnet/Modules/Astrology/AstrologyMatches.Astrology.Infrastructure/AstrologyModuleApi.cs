@@ -1,6 +1,7 @@
 using AstrologyMatches.Astrology.Application;
 using AstrologyMatches.Astrology.Application.Contracts;
 using AstrologyMatches.Astrology.Application.Dtos;
+using AstrologyMatches.Astrology.Domain;
 using AstrologyMatches.Astrology.Application.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -69,22 +70,72 @@ public class AstrologyModuleApi : IAstrologyModuleApi
         IReadOnlyCollection<Guid> partnerUserIds,
         CancellationToken cancellationToken)
     {
+        if (partnerUserIds.Count == 0)
+        {
+            return new Dictionary<Guid, SavedCompatibilityContract>();
+        }
+
         // Отчёт хранится один на пару, а пользователь может быть в нём и первым, и вторым
-        var savedScores = await _dbContext.CompatibilityReports
+        List<CompatibilityReport> reports = await _dbContext.CompatibilityReports
             .AsNoTracking()
+            .Include(r => r.Score)
+            .Include(r => r.Aspects)
             .Where(r => (r.UserAId == userId && partnerUserIds.Contains(r.UserBId))
                 || (r.UserBId == userId && partnerUserIds.Contains(r.UserAId)))
             .Where(r => r.Score != null)
-            .Select(r => new
-            {
-                PartnerUserId = r.UserAId == userId ? r.UserBId : r.UserAId,
-                MatchPercent = r.Score!.MatchPercent,
-                Description = r.Score!.Description
-            })
             .ToListAsync(cancellationToken);
 
-        return savedScores.ToDictionary(
-            s => s.PartnerUserId,
-            s => new SavedCompatibilityContract(s.MatchPercent, s.Description));
+        if (reports.Count == 0)
+        {
+            return new Dictionary<Guid, SavedCompatibilityContract>();
+        }
+
+        // После изменения данных рождения фронт пересчитывает натальную карту,
+        // поэтому отчёт старше карты любого из партнёров считаем устаревшим
+        List<Guid> userIds = partnerUserIds.Append(userId).Distinct().ToList();
+        Dictionary<Guid, DateTime> chartCalculatedAt = await _dbContext.NatalCharts
+            .AsNoTracking()
+            .Where(chart => userIds.Contains(chart.UserId))
+            .ToDictionaryAsync(chart => chart.UserId, chart => chart.CalculatedAt, cancellationToken);
+
+        var result = new Dictionary<Guid, SavedCompatibilityContract>();
+        foreach (CompatibilityReport report in reports)
+        {
+            bool isStale = IsStale(report.UserAId, report.CalculatedAt, chartCalculatedAt)
+                || IsStale(report.UserBId, report.CalculatedAt, chartCalculatedAt);
+            if (isStale)
+            {
+                continue;
+            }
+
+            Guid partnerUserId = report.UserAId == userId ? report.UserBId : report.UserAId;
+            result[partnerUserId] = new SavedCompatibilityContract(
+                report.Score!.MatchPercent,
+                report.Score.Description)
+            {
+                Aspects = report.Aspects
+                    .OrderBy(aspect => aspect.Position)
+                    .Select(aspect => new CompatibilityAspectContract
+                    {
+                        Title = aspect.Title,
+                        Description = aspect.Description,
+                        IsHarmonious = aspect.IsHarmonious,
+                        IsPassionSpark = aspect.IsPassionSpark,
+                        Orb = aspect.Orb
+                    })
+                    .ToList()
+            };
+        }
+
+        return result;
+    }
+
+    private static bool IsStale(
+        Guid userId,
+        DateTime calculatedAt,
+        IReadOnlyDictionary<Guid, DateTime> chartCalculatedAt)
+    {
+        return chartCalculatedAt.TryGetValue(userId, out DateTime chartTime)
+            && chartTime > calculatedAt;
     }
 }

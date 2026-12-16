@@ -30,11 +30,16 @@ const filterLookingFor = document.getElementById('filterLookingFor');
 const interestsList = document.getElementById('interestsList');
 
 const RING_LENGTH = 553;
+const CANDIDATE_BATCH_SIZE = 12;
+const PREFETCH_THRESHOLD = 3;
 
 let candidates = [];
 let currentIndex = 0;
 let currentPhotoIndex = 0;
 let isSwiping = false;
+let hasMoreCandidates = true;
+let isLoadingCandidates = false;
+let candidatesRequestId = 0;
 const selectedInterests = new Set();
 
 function currentCandidate() {
@@ -137,8 +142,8 @@ function renderCompatibility(percent, description, aspects) {
   renderAspects(aspects);
 }
 
-function renderEmpty(message) {
-  candidateName.textContent = 'Кандидатов пока нет';
+function renderEmpty(message, title) {
+  candidateName.textContent = title || 'Кандидатов пока нет';
   candidateCity.textContent = '';
   candidateCompat.textContent = '';
   candidateText.textContent = message;
@@ -206,7 +211,17 @@ async function swipe(decision) {
     }
 
     currentIndex += 1;
-    renderCurrentCandidate();
+    if (currentIndex < candidates.length) {
+      renderCurrentCandidate();
+      if (hasMoreCandidates && currentIndex >= candidates.length - PREFETCH_THRESHOLD) {
+        loadNextCandidates(false);
+      }
+    } else if (hasMoreCandidates) {
+      renderEmpty('Загружаем кандидатов...', 'Загрузка...');
+      loadNextCandidates(false);
+    } else {
+      renderCurrentCandidate();
+    }
   } catch (error) {
     showToast(error.message || 'Не удалось сохранить свайп.');
   } finally {
@@ -274,16 +289,71 @@ function buildFilterQuery() {
   return params.toString();
 }
 
-async function loadCandidates() {
+async function loadNextCandidates(isReload) {
+  if (isLoadingCandidates || (!isReload && !hasMoreCandidates)) {
+    return;
+  }
+
+  const requestId = candidatesRequestId;
+  const offset = isReload ? 0 : candidates.length - currentIndex;
+  isLoadingCandidates = true;
+
   try {
     const query = buildFilterQuery();
-    candidates = await apiRequest('/api/matching/candidates?' + query) || [];
-    currentIndex = 0;
-    renderCurrentCandidate();
+    const batch = await apiRequest(
+      '/api/matching/candidates?' + query
+        + '&offset=' + offset
+        + '&limit=' + CANDIDATE_BATCH_SIZE) || [];
+
+    if (requestId !== candidatesRequestId) {
+      return;
+    }
+
+    hasMoreCandidates = batch.length === CANDIDATE_BATCH_SIZE;
+    if (isReload) {
+      candidates = batch;
+      currentIndex = 0;
+      renderCurrentCandidate();
+      return;
+    }
+
+    const wasAtEnd = currentIndex >= candidates.length;
+    candidates = candidates.concat(batch);
+    if (wasAtEnd) {
+      renderCurrentCandidate();
+    }
   } catch (error) {
-    renderEmpty(error.message || 'Не удалось загрузить кандидатов.');
-    showToast(error.message || 'Не удалось загрузить кандидатов.');
+    if (requestId !== candidatesRequestId) {
+      return;
+    }
+
+    hasMoreCandidates = false;
+    const message = error.message || 'Не удалось загрузить кандидатов.';
+    if (isReload) {
+      renderEmpty(message);
+    } else {
+      renderCurrentCandidate();
+    }
+    showToast(message);
+  } finally {
+    if (requestId === candidatesRequestId) {
+      isLoadingCandidates = false;
+      if (currentCandidate() && !isSwiping) {
+        setSwipeButtonsDisabled(false);
+      }
+    }
   }
+}
+
+function loadCandidates() {
+  candidatesRequestId += 1;
+  candidates = [];
+  currentIndex = 0;
+  currentPhotoIndex = 0;
+  hasMoreCandidates = true;
+  isLoadingCandidates = false;
+  renderEmpty('Загружаем кандидатов...', 'Загрузка...');
+  loadNextCandidates(true);
 }
 
 function syncAgeControls(changedInput) {

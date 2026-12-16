@@ -86,7 +86,8 @@ public class ProfilesModuleApi : IProfilesModuleApi
             .Take(limit)
             .ToListAsync(cancellationToken);
 
-        return await BuildCardsAsync(profiles, null, cancellationToken);
+        // Для фильтрации ленты фото не нужны: ссылки подписываем только для выбранной порции
+        return profiles.Select(profile => CreateCard(profile, Array.Empty<string>())).ToList();
     }
 
     private async Task<IReadOnlyList<CandidateCardContract>> BuildCardsAsync(
@@ -129,27 +130,32 @@ public class ProfilesModuleApi : IProfilesModuleApi
                 photoUrls.Add(await _photoStorage.GetDownloadUrlAsync(photo.ObjectKey));
             }
 
-            cards.Add(new CandidateCardContract
-            {
-                UserId = profile.UserId,
-                ProfileId = profile.Id,
-                Name = profile.Name,
-                Age = CalculateAge(profile.BirthData?.DateOfBirth),
-                City = string.IsNullOrWhiteSpace(profile.ResidenceCity)
-                    ? profile.BirthData?.City
-                    : profile.ResidenceCity,
-                ResidenceCity = profile.ResidenceCity,
-                Gender = profile.Gender,
-                LookingFor = profile.LookingFor,
-                Interests = profile.Interests,
-                DateOfBirth = profile.BirthData?.DateOfBirth,
-                HasBirthTime = profile.BirthData?.TimeOfBirth != null,
-                MainPhotoUrl = photoUrls.FirstOrDefault(),
-                PhotoUrls = photoUrls
-            });
+            cards.Add(CreateCard(profile, photoUrls));
         }
 
         return cards;
+    }
+
+    private static CandidateCardContract CreateCard(Profile profile, IReadOnlyList<string> photoUrls)
+    {
+        return new CandidateCardContract
+        {
+            UserId = profile.UserId,
+            ProfileId = profile.Id,
+            Name = profile.Name,
+            Age = CalculateAge(profile.BirthData?.DateOfBirth),
+            City = string.IsNullOrWhiteSpace(profile.ResidenceCity)
+                ? profile.BirthData?.City
+                : profile.ResidenceCity,
+            ResidenceCity = profile.ResidenceCity,
+            Gender = profile.Gender,
+            LookingFor = profile.LookingFor,
+            Interests = profile.Interests,
+            DateOfBirth = profile.BirthData?.DateOfBirth,
+            HasBirthTime = profile.BirthData?.TimeOfBirth != null,
+            MainPhotoUrl = photoUrls.FirstOrDefault(),
+            PhotoUrls = photoUrls
+        };
     }
 
     private static int? CalculateAge(DateOnly? dateOfBirth)
